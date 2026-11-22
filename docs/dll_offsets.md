@@ -18,8 +18,12 @@ The values sit in the DLL's .data section. File offsets in the current DLLs: 0xE
 3. CountryDataBase: the game's id lookup (it returns `[CGameState + 0x358] + id * 32`) falls back to a global G when there is no game state. The fallback calls a small helper that returns `[vec] + id * 32` after a bounds check against `[vec + 0xc]`, with vec being the value stored at G. That G is the DLL's variable.
 4. CGameStateDailyUpdate: find the string `gamestate.daily`, take the function that references it.
 
-Struct offsets the DLL reads (state +0x310 countries, country +8 id and +0xf68 production container, line +0x88 -> +0x408 flags) were still in use unchanged in 1.20.0.0. The speed field at line +0x30 has not been confirmed statically.
+Struct offsets the DLL reads (state +0x310 countries, country +8 id and +0xf68 production container, line +0x88 -> +0x408 flags, speed at line +0x30) are unchanged in 1.20.0.0.
 
 ## Status
 
-1.20.0.0: addresses found and cross-checked statically, not yet run in game. Check the first rows of a new log against a monthly autosave converted with `converter/saves_to_log.js`.
+1.20.0.0: verified in game (22 Nov 2026). Logs from a 1936 to 1942 Hearts of Oak 2 campaign were compared tag by tag with saves of the same campaign converted by `converter/saves_to_log.js` (saves from Aug 1939 to Nov 1941). MIL and NAV agree to about 0.1 percent in the median and most values are identical, which confirms the four addresses, the tag table and the speed field. Every logged tag was also checked against the mod's country tag list; no junk tags in that log.
+
+To verify a new DLL the same way: take a save from the running game, convert it with `node converter/saves_to_log.js <save> --all --out check.txt`, and compare its MIL and NAV per tag with the log row for that date (the log samples at 1:00, a save is written at any hour, so compare the same date and the next one). A day or two of lower values for many countries can appear after a save is reloaded; the same dip shows up in a save taken then, so it is the game's own state and not a logging fault.
+
+Known gap: the converter only writes tags in its built-in list, so a mod tag such as INS is logged by the DLL but missing from converted saves.
