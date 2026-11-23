@@ -1,1 +1,4 @@
 dist/
+collector/bin/
+collector/obj/
+collector/publish/

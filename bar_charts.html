@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HOI4 IC Bar Charts</title>
+<title>HOI4 IC Graphs</title>
 <style>
   :root{
     --bg:#1f1f1f; --panel:#2b2b2b; --panel2:#333; --line:#444;
@@ -268,13 +268,67 @@
     .ic-setup{grid-template-columns:1fr}
     .ic-tools{margin-left:0}
   }
+
+  /* ---------- theme (layered over the rules above) ---------- */
+  :root{
+    --bg:#121419; --panel:#1a1d24; --panel2:#232831; --line:#2e333d;
+    --fg:#e8ebf0; --muted:#8a92a2; --accent:#7ea8ff; --accent2:#a98bff; --track:#242932;
+    --good:#5ccf8f; --bad:#f06b66;
+  }
+  html,body{background:radial-gradient(1200px 600px at 10% -10%,#1c2130 0%,var(--bg) 60%) fixed;}
+  header{background:linear-gradient(180deg,rgba(30,34,44,.96),rgba(22,25,32,.96));backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.25);padding:12px 22px}
+  h1{display:flex;align-items:center;gap:10px;font-size:17px;letter-spacing:.2px}
+  h1 .mark{width:26px;height:26px;border-radius:7px;flex:none;
+    background:conic-gradient(from 200deg,var(--accent),var(--accent2),#5ccfcf,var(--accent));box-shadow:0 0 0 1px rgba(255,255,255,.08) inset}
+  h1 small{font-weight:400;color:var(--muted);font-size:12px}
+  button,select,input[type=number]{background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+    transition:border-color .15s,background .15s,transform .05s}
+  button:hover{border-color:var(--accent);background:#29303b}
+  button:active{transform:translateY(1px)}
+  button.primary{background:linear-gradient(135deg,#3c6fd6,#6a55d8);border-color:transparent;color:#fff;box-shadow:0 4px 14px rgba(80,100,220,.3)}
+  button.primary:hover{filter:brightness(1.08)}
+  select:focus,button:focus-visible{outline:2px solid rgba(126,168,255,.45);outline-offset:1px}
+  #liveBtn{color:var(--muted)}
+  #liveBtn.live{color:#fff;border-color:#c94a4a;background:#3a1f22}
+  #liveBtn.live::first-letter{color:#ff5f5f}
+  #liveBtn.live{animation:livepulse 2s ease-in-out infinite}
+  @keyframes livepulse{0%,100%{box-shadow:0 0 0 0 rgba(255,95,95,.0)}50%{box-shadow:0 0 0 4px rgba(255,95,95,.18)}}
+  .tabs{background:transparent;border-bottom:0;padding:14px 22px 0;gap:6px}
+  .tab{border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:7px 16px}
+  .tab:hover{color:var(--fg)}
+  .tab.active{background:linear-gradient(135deg,rgba(126,168,255,.18),rgba(169,139,255,.18));color:var(--fg);
+    border-color:rgba(126,168,255,.55)}
+  #panel{background:var(--panel);margin:12px 22px 0;border:1px solid var(--line);border-radius:12px}
+  main{padding:18px 22px 40px}
+  .view.active{animation:fadein .2s ease-out}
+  @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .viewtitle{font-size:19px;font-weight:650;margin:4px 0 6px;letter-spacing:.2px}
+  .viewsub{color:var(--muted)}
+  #timelineChart{background:linear-gradient(180deg,#191c23,#16181e);border:1px solid var(--line);border-radius:14px;padding:14px 12px 10px;
+    box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .tltip{background:rgba(20,22,28,.94);backdrop-filter:blur(6px);border:1px solid #3a404c;border-radius:10px}
+  .ccheck{border-radius:8px}
+  .lc-row figure svg{border-radius:12px}
+  .hint{max-width:720px;margin:40px auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:40px 30px}
+  .hint code{background:var(--panel2);border:1px solid var(--line)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 14px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:0}
+  .kpi .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+  .kpi .v{font-size:20px;font-weight:650;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  .kpi .v .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:1px}
+  .kpi .s{color:var(--muted);font-size:12px;margin-top:1px}
+  .tlegend .leg{cursor:pointer;padding:3px 9px;border-radius:999px;border:1px solid transparent;user-select:none}
+  .tlegend .leg:hover{border-color:var(--line);background:var(--panel2)}
+  .tlegend .leg.off{opacity:.35;text-decoration:line-through}
 </style>
 </head>
 <body>
 <header>
-  <h1>HOI4 IC&nbsp;— Bar Charts</h1>
+  <h1><span class="mark"></span>HOI4 IC Graphs <small>industry and country stats</small></h1>
   <button id="loadBtn" class="primary">📂 Load file 1…</button>
   <input id="file" type="file" accept=".txt" style="display:none">
+  <button id="liveBtn" title="Pick the log the tracker is writing; the charts redraw as new days come in (Chrome or Edge)">● Live</button>
   <span id="fileName" style="color:var(--muted)"></span>
   <button id="loadBtn2" style="display:none">＋ File 2 (compare)</button>
   <input id="file2" type="file" accept=".txt" style="display:none">
@@ -352,7 +406,8 @@
     <p style="font-size:16px">Load a HOI4 IC data log to begin.</p>
     <p>Click <b>Load .txt log…</b> and pick a file from your<br>
     <code>logging</code> folder (e.g. <code>tfu_0409.txt</code>) or the HOI4 game folder.</p>
-    <p style="color:#666">Logs come from the HOI4 IC Analyzer (<code>HOI4_Analyzer.exe</code>), which writes <code>output_&lt;date&gt;.txt</code> into the HOI4 game folder.</p>
+    <p style="color:#888">Logs come from the IC tracker (<code>HOI4_IC_Tracker.exe</code>, writes to the <code>logging</code> folder; use <b>● Live</b> to follow a game as it runs),
+    the HOI4 IC Analyzer (<code>HOI4_Analyzer.exe</code>, writes into the game folder) or saves converted with <code>convert_saves.bat</code>.</p>
     <p style="color:#666">All processing happens locally in your browser. Nothing is uploaded.</p>
   </div>
 
@@ -424,7 +479,7 @@
 
   <!-- TIMELINE -->
   <div id="view-timeline" class="view">
-    <p class="viewtitle">Timeline — IC over the whole game</p>
+    <p class="viewtitle" id="timelineTitle">Timeline: IC over the whole game</p>
     <p class="viewsub" id="timelineSub">A line per country/faction across the entire game.</p>
     <div class="panelrow" style="margin-bottom:10px">
       <label>Line</label>
@@ -440,6 +495,7 @@
         </select>
       </span>
     </div>
+    <div id="timelineKpis" class="kpis"></div>
     <div id="timelineChart"></div>
   </div>
 
@@ -3493,9 +3549,47 @@ const $=id=>document.getElementById(id);
 
 /* ---------- loading & parsing ---------- */
 $('loadBtn').onclick=()=>$('file').click();
-$('file').onchange=e=>{const f=e.target.files[0];if(f)loadFile(f,1);};
+$('file').onchange=e=>{const f=e.target.files[0];if(f){stopLive();loadFile(f,1);}};
 $('loadBtn2').onclick=()=>$('file2').click();
 $('file2').onchange=e=>{const f=e.target.files[0];if(f)loadFile(f,2);};
+
+/* ---------- live mode: keep re-reading a log that HOI4_IC_Tracker.exe is still writing ---------- */
+let LIVE=null;    // {handle, size, modified, timer}
+$('liveBtn').onclick=async()=>{
+  if(LIVE){ stopLive(); return; }
+  if(!window.showOpenFilePicker){ alert('Live mode needs Chrome or Edge (the file picker that can re-read a file). Load the file normally instead.'); return; }
+  let handle;
+  try{ [handle]=await window.showOpenFilePicker({types:[{description:'IC log',accept:{'text/plain':['.txt']}}]}); }catch(e){ return; }
+  LIVE={handle,size:-1,modified:0,timer:null};
+  $('liveBtn').classList.add('live');
+  const tick=async()=>{
+    if(!LIVE) return;
+    try{
+      const f=await LIVE.handle.getFile();
+      if(f.size!==LIVE.size||f.lastModified!==LIVE.modified){
+        const first=LIVE.size<0;
+        LIVE.size=f.size; LIVE.modified=f.lastModified;
+        if(first) loadFile(f,1);
+        else { const parsed=parse(await f.text()); liveUpdate(parsed,f.name); }
+      }
+    }catch(e){ console.warn('live read failed',e); }
+    if(LIVE) LIVE.timer=setTimeout(tick,3000);
+  };
+  tick();
+};
+function stopLive(){ if(LIVE&&LIVE.timer) clearTimeout(LIVE.timer); LIVE=null; $('liveBtn').classList.remove('live'); }
+// swap in the re-read data but keep the selection, factions, tab and metric as they are
+function liveUpdate(parsed,name){
+  const before=new Set(DATA?DATA.countries:[]);
+  DATA=parsed; NAME1=name;
+  parsed.countries.forEach(c=>{ if(!before.has(c)) selected.add(c); });
+  assignColors();
+  if(parsed.countries.some(c=>!before.has(c))) buildCountryGrid();
+  buildMetricMenu();
+  const last=parsed.dates[parsed.dates.length-1];
+  $('fileName').textContent='live: '+name+'  ('+parsed.countries.length+' countries, '+parsed.dates.length+' days, up to '+last.label+')';
+  render();
+}
 
 function loadFile(file,slot){
   const nameEl=slot===2?$('fileName2'):$('fileName');
@@ -3532,6 +3626,7 @@ function loadFile(file,slot){
         if(DATA2){$('tabCompare').style.display='';populateCmpWhen();}
         setupRace();
       }
+      buildMetricMenu();
       render();
     }catch(err){
       console.error(err);
@@ -3543,8 +3638,8 @@ function loadFile(file,slot){
 }
 
 function parse(text){
-  const byDate=new Map();      // dateKey -> {sort,label,year, perC:Map(country->{MIL,NAV,CIV})}
-  const countrySet=new Set();
+  const byDate=new Map();      // dateKey -> {sort,label,year, perC:Map(country->{MIL,NAV,CIV,...stats})}
+  const countrySet=new Set(), metricSet=new Set();
   const lines=text.split('\n');
   for(let i=0;i<lines.length;i++){
     const line=lines[i];
@@ -3556,7 +3651,8 @@ function parse(text){
     if(!mon||!year)continue;
     const country=t[4], type=t[5], val=parseFloat(t[7]);
     if(isNaN(val))continue;
-    if(type!=='MIL'&&type!=='NAV'&&type!=='CIV')continue;
+    if(!/^[A-Z]{3,4}$/.test(type)||type==='ALL')continue;
+    metricSet.add(type);
     const sort=year*10000+mon*100+day;
     let rec=byDate.get(sort);
     if(!rec){
@@ -3571,14 +3667,55 @@ function parse(text){
   const dates=[...byDate.values()].sort((a,b)=>a.sort-b.sort);
   const countries=[...countrySet].sort();
   if(!dates.length)throw new Error('No valid data rows found.');
-  return {dates,countries};
+  return {dates,countries,metrics:[...metricSet]};
 }
 
 function valOf(rec,country,metric){
   const cc=rec.perC.get(country);
   if(!cc)return 0;
   if(metric==='ALL')return cc.MIL+cc.NAV+cc.CIV;
-  return cc[metric];
+  return cc[metric]||0;
+}
+
+/* ---------- metrics: IC rates plus the country stats the tracker and the save converter write ---------- */
+// agg: how a faction combines its members (sum, or avg for shares). rate: a per-day output, so a running total makes sense.
+const METRIC_INFO={
+  MIL:{label:'Military IC',agg:'sum',rate:true},  NAV:{label:'Naval IC',agg:'sum',rate:true},
+  CIV:{label:'Civilian IC',agg:'sum',rate:true},  ALL:{label:'Total IC (M+N+C)',agg:'sum',rate:true},
+  STAB:{label:'Stability',agg:'avg',pct:true},    WSUP:{label:'War support',agg:'avg',pct:true},
+  FCIV:{label:'Civilian factories',agg:'sum'},    FMIL:{label:'Military factories',agg:'sum'},
+  FDOC:{label:'Dockyards',agg:'sum'},             MANP:{label:'Manpower',agg:'sum'},
+  DIVS:{label:'Divisions',agg:'sum'},             SHIP:{label:'Ships',agg:'sum'},
+  CONV:{label:'Convoys',agg:'sum'},               FUEL:{label:'Fuel',agg:'sum'},
+  CMDP:{label:'Command power',agg:'avg'}
+};
+const minfo=m=>METRIC_INFO[m]||{label:m,agg:'sum'};
+const isRate=m=>!!minfo(m).rate;
+// one entity's value: members summed, or averaged over the members present on that day
+function aggVal(rec,members,metric){
+  if(minfo(metric).agg!=='avg'){ let s=0; for(const c of members) s+=valOf(rec,c,metric); return s; }
+  let s=0,n=0; for(const c of members){ const cc=rec.perC.get(c); if(cc&&cc[metric]!==undefined){ s+=cc[metric]; n++; } }
+  return n?s/n:0;
+}
+function fmtMetric(v,metric){
+  const i=minfo(metric);
+  if(i.pct) return (v*100).toFixed(v*100<10?1:0)+'%';
+  const a=Math.abs(v);
+  if(a>=1e6) return (v/1e6).toFixed(a>=1e7?1:2)+'M';
+  if(a>=1e4) return (v/1e3).toFixed(0)+'k';
+  return fmt(v);
+}
+// rebuild the Metric menu for what the loaded logs contain
+function buildMetricMenu(){
+  const sel=$('metric'), cur=sel.value, have=new Set();
+  [DATA,DATA2].forEach(d=>d&&(d.metrics||[]).forEach(m=>have.add(m)));
+  const ic=['MIL','NAV','CIV','ALL'].filter(m=>m==='ALL'||have.has(m));
+  const order=Object.keys(METRIC_INFO);
+  const stats=[...have].filter(m=>!['MIL','NAV','CIV'].includes(m)).sort((a,b)=>(order.indexOf(a)<0?99:order.indexOf(a))-(order.indexOf(b)<0?99:order.indexOf(b)));
+  let h='<optgroup label="Industrial capacity">'+ic.map(m=>'<option value="'+m+'">'+esc(minfo(m).label)+'</option>').join('')+'</optgroup>';
+  if(stats.length) h+='<optgroup label="Country stats">'+stats.map(m=>'<option value="'+m+'">'+esc(minfo(m).label)+'</option>').join('')+'</optgroup>';
+  sel.innerHTML=h;
+  sel.value=[...sel.options].some(o=>o.value===cur)?cur:'MIL';
 }
 
 function assignColors(){
@@ -3647,7 +3784,7 @@ function buildEntities(){
     .map(c=>({name:c,members:[c],color:colorOf[c]}));
 }
 function entityVal(rec,ent,metric){
-  let s=0;for(const c of ent.members)s+=valOf(rec,c,metric);return s;
+  return aggVal(rec,ent.members,metric);
 }
 function topEntities(rec,metric,n){
   return buildEntities()
@@ -4080,7 +4217,7 @@ function renderCompare(){
 function entitySeries(ds,members,metric,mode){
   const xs=[],ys=[]; let run=0;
   for(const rec of ds.dates){
-    let v=0;for(const c of members)v+=valOf(rec,c,metric);
+    let v=aggVal(rec,members,metric);
     if(mode==='cum'){run+=v;v=run;}
     const so=rec.sort, mo=Math.floor(so/100)%100, da=so%100;
     xs.push(Date.UTC(rec.year,mo-1,da)/86400000);
@@ -4089,8 +4226,16 @@ function entitySeries(ds,members,metric,mode){
   return {xs,ys};
 }
 function renderTimeline(){
+  const metric=$('metric').value, rate=isRate(metric);
+  // a running total only means something for per-day output (IC), not for counts or shares
+  $('timelineMode').options[1].disabled=!rate;
+  if(!rate) $('timelineMode').value='daily';
+  $('timelineMode').options[0].textContent=rate?'Daily output rate (IC / day)':'Value on each day';
   const mode=$('timelineMode').value;
-  $('timelineSub').textContent=mode==='cum'
+  $('timelineTitle').textContent='Timeline: '+minfo(metric).label+' over the whole game';
+  $('timelineSub').textContent=!rate
+    ? minfo(metric).label+' on each logged day'+(mode==='daily'&&minfo(metric).agg==='avg'?' (factions show the average of their members)':'')+'. One line per country/faction.'
+    : mode==='cum'
     ? 'Cumulative IC produced over the game (running total). One line per country/faction.'
     : 'Daily IC output rate across the game (IC / day). One line per country/faction.';
   const which=DATA2?$('timelineFile').value:'1';
@@ -4098,8 +4243,32 @@ function renderTimeline(){
   if(which==='both'){sets.push({ds:DATA,dash:false,tag:NAME1||'File 1'});sets.push({ds:DATA2,dash:true,tag:NAME2||'File 2'});}
   else sets.push({ds:which==='2'?DATA2:DATA,dash:false,tag:''});
   TL=null;
-  $('timelineChart').innerHTML=svgTimeline(sets,$('metric').value,+$('topN').value,mode);
+  $('timelineChart').innerHTML=svgTimeline(sets,metric,+$('topN').value,mode);
   wireTimelineHover();
+  $('timelineChart').querySelectorAll('.tlegend .leg[data-name]').forEach(el=>el.onclick=()=>{
+    const n=el.dataset.name; if(TL_HIDDEN.has(n)) TL_HIDDEN.delete(n); else TL_HIDDEN.add(n); renderTimeline();
+  });
+  renderTimelineKpis(sets[0].ds,metric,mode);
+}
+const TL_HIDDEN=new Set();    // legend entries switched off by clicking them
+function renderTimelineKpis(ds,metric,mode){
+  const box=$('timelineKpis'); if(!ds||!ds.dates.length){ box.innerHTML=''; return; }
+  const ents=buildEntities(), first=ds.dates[0], last=ds.dates[ds.dates.length-1];
+  const card=(k,v,s)=>'<div class="kpi"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="s">'+(s||'')+'</div></div>';
+  const sw=e=>'<span class="sw" style="background:'+e.color+'"></span>';
+  let lead=null, peak=null;
+  ents.forEach(e=>{
+    const v=aggVal(last,e.members,metric); if(!lead||v>lead.v) lead={e,v};
+    for(const rec of ds.dates){ const x=aggVal(rec,e.members,metric); if(!peak||x>peak.v) peak={e,v:x,rec}; }
+  });
+  let h=card('Logged','<span>'+ds.dates.length.toLocaleString()+' days</span>',esc(first.label)+' to '+esc(last.label));
+  if(lead) h+=card('Leader on '+esc(last.label),sw(lead.e)+esc(lead.e.name),esc(minfo(metric).label)+' '+fmtMetric(lead.v,metric));
+  if(peak) h+=card('Highest '+esc(minfo(metric).label),sw(peak.e)+esc(peak.e.name),fmtMetric(peak.v,metric)+' on '+esc(peak.rec.label));
+  if(isRate(metric)&&lead){
+    let tot=0; for(const rec of ds.dates) tot+=aggVal(rec,lead.e.members,metric);
+    h+=card('Produced by '+esc(lead.e.name),fmtMetric(tot,metric),'all logged days added up');
+  }
+  box.innerHTML=h;
 }
 let TL=null;
 function nearestIdx(xs,t){
@@ -4149,7 +4318,7 @@ function wireTimelineHover(){
       +'<span class="sw" style="background:'+r.color+'"></span>'
       +(hot?'<b style="font-weight:600">'+esc(r.name)+'</b>':esc(r.name))
       +(both?'<span class="f2">&nbsp;'+(r.dash?'(file 2)':'(file 1)')+'</span>':'')
-      +'<b>'+fmt(r.v)+'</b></div>'; });
+      +'<b>'+fmtMetric(r.v,TL.metric)+'</b></div>'; });
     tip.innerHTML=html; tip.style.display='block';
     const contRect=cont.getBoundingClientRect();
     let tx=ev.clientX-contRect.left+16;
@@ -4174,13 +4343,17 @@ function svgTimeline(sets,metric,n,mode){
   let xmin=Infinity,xmax=-Infinity,ymax=0;
   const series=[];
   sets.forEach(set=>ranked.forEach(e=>{
+    if(TL_HIDDEN.has(e.name)) return;
     const s=entitySeries(set.ds,e.members,metric,mode);
     if(!s.xs.length)return;
     xmin=Math.min(xmin,s.xs[0]);xmax=Math.max(xmax,s.xs[s.xs.length-1]);
     for(const y of s.ys)if(y>ymax)ymax=y;
     series.push({e,dash:set.dash,s});
   }));
-  if(!isFinite(xmin)||ymax<=0){return '<p class="viewsub">No data for this selection.</p>';}
+  if(!isFinite(xmin)||ymax<=0){
+    if(TL_HIDDEN.size){ TL_HIDDEN.clear(); return svgTimeline(sets,metric,n,mode); }   // everything was hidden: show all again
+    return '<p class="viewsub">No data for this selection.</p>';
+  }
   const W=940,H=440,padL=64,padR=16,padT=14,padB=34;
   const plotW=W-padL-padR, plotH=H-padT-padB;
   const X=x=>padL+(x-xmin)/(xmax-xmin||1)*plotW;
@@ -4191,7 +4364,7 @@ function svgTimeline(sets,metric,n,mode){
   for(let i=0;i<=ticks;i++){
     const val=ymax*i/ticks, yy=Y(val);
     svg+='<line x1="'+padL+'" y1="'+yy.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+yy.toFixed(1)+'" stroke="#3a3a3a"/>';
-    svg+='<text x="'+(padL-8)+'" y="'+(yy+4).toFixed(1)+'" text-anchor="end" font-size="11" fill="#999">'+fmt(val)+'</text>';
+    svg+='<text x="'+(padL-8)+'" y="'+(yy+4).toFixed(1)+'" text-anchor="end" font-size="11" fill="#999">'+fmtMetric(val,metric)+'</text>';
   }
   // x year ticks
   const y0=new Date(xmin*86400000).getUTCFullYear(), y1=new Date(xmax*86400000).getUTCFullYear();
@@ -4216,11 +4389,11 @@ function svgTimeline(sets,metric,n,mode){
   svg+='<rect id="tlOverlay" x="'+padL+'" y="'+padT+'" width="'+plotW+'" height="'+plotH+'" fill="transparent" style="cursor:crosshair"/>';
   svg+='</svg>';
   // stash geometry + data so the hover handler can read exact values
-  TL={ sets, series, xmin, xmax, ymax, W, H, padL, padT, plotW, plotH,
+  TL={ sets, series, xmin, xmax, ymax, W, H, padL, padT, plotW, plotH, metric,
        X, Y, fmtDate:t=>new Date(t*86400000).toUTCString().slice(5,16) };
   // legend (DOM)
   let leg='<div class="tlegend">';
-  ranked.forEach(e=>{leg+='<span class="leg"><span class="sw" style="background:'+e.color+'"></span>'+esc(e.name)+'</span>';});
+  ranked.forEach(e=>{leg+='<span class="leg'+(TL_HIDDEN.has(e.name)?' off':'')+'" data-name="'+esc(e.name)+'" title="click to hide or show"><span class="sw" style="background:'+e.color+'"></span>'+esc(e.name)+'</span>';});
   if(sets.length>1)leg+='<span class="leg" style="margin-left:10px">— '+esc(sets[0].tag)+' &nbsp;·&nbsp; ┄ '+esc(sets[1].tag)+'</span>';
   leg+='</div>';
   return svg+leg;
@@ -4831,7 +5004,7 @@ function lcDecimalYear(rec){
 }
 // monthly sums (complete months only) and running total of the daily values for one entity
 function lcSeries(ds,members,metric){
-  const sumAt=rec=>{ let v=0; for(const c of members) v+=valOf(rec,c,metric); return v; };
+  const sumAt=rec=>aggVal(rec,members,metric);
   const months=new Map(); let run=0; const cum=[];
   ds.dates.forEach((rec,i)=>{
     const v=sumAt(rec), mo=Math.floor(rec.sort/100)%100, key=rec.year*12+mo-1;
@@ -4840,7 +5013,9 @@ function lcSeries(ds,members,metric){
   });
   let mArr=[...months.values()].sort((a,b)=>a.key-b.key);
   if(mArr.length>1 && mArr[mArr.length-1].days<25) mArr=mArr.slice(0,-1);   // drop a trailing partial month
-  return {monthly:mArr.map(m=>[m.year+(m.mo-1)/12,m.sum]), produced:cum};
+  // per-day output is summed per month; counts and shares are averaged over the month instead
+  const rate=isRate(metric);
+  return {monthly:mArr.map(m=>[m.year+(m.mo-1)/12,rate?m.sum:m.sum/m.days]), produced:cum};
 }
 function lcNiceStep(raw){
   const p=Math.pow(10,Math.floor(Math.log10(raw))), f=raw/p;
@@ -4865,7 +5040,7 @@ function lcChartSvg(o){
     const yy=Y(v).toFixed(1);
     s+='<line x1="'+padL+'" y1="'+yy+'" x2="'+(W-padR)+'" y2="'+yy+'" stroke="'+st.grid+'" stroke-width="0.8" stroke-dasharray="3,3"/>';
     s+='<line x1="'+(padL-5)+'" y1="'+yy+'" x2="'+padL+'" y2="'+yy+'" stroke="'+st.frame+'"/>';
-    const lab=exp?(+(v/div).toFixed(2)).toString():String(Math.round(v));
+    const lab=o.metric&&minfo(o.metric).pct?Math.round(v*100)+'%':exp?(+(v/div).toFixed(2)).toString():step<1?(+v.toFixed(2)).toString():String(Math.round(v));
     s+='<text x="'+(padL-9)+'" y="'+(+yy+6)+'" text-anchor="end" font-size="17" fill="'+st.fg+'">'+lab+'</text>';
   }
   const ya=Math.floor(xmin), yb=Math.ceil(xmax);
@@ -4905,21 +5080,22 @@ let LC_CHARTS=[];    // {file, svg, ser, geo, kind} for the PNG export and the h
 let LC_LAST_GEO=null;
 function renderLineCharts(){
   const body=$('lcBody'); if(!DATA){ body.innerHTML=''; return; }
-  const metric=$('metric').value, ml=LC_METRIC_LABEL[metric]||metric, style=$('lcStyle').value;
+  const metric=$('metric').value, ml=LC_METRIC_LABEL[metric]||minfo(metric).label, style=$('lcStyle').value, rate=isRate(metric);
   LC_CHARTS=[]; let h='';
   LC_GROUPS.forEach(g=>{
     const ents=lcMembers(g); if(!ents.length) return;
     const ser=ents.map(e=>({name:e.name,...lcSeries(DATA,e.members,metric)}));
     const sm=ser.map(s=>({name:s.name,pts:s.monthly})), sp=ser.map(s=>({name:s.name,pts:s.produced}));
-    const mono=lcChartSvg({title:'Monthly '+ml,xlabel:'Year',ylabel:'Monthly '+ml,style,series:sm}), gm=LC_LAST_GEO;
-    const prod=lcChartSvg({title:'Produced '+ml,xlabel:'Years',ylabel:'Produced '+ml,style,series:sp}), gp=LC_LAST_GEO;
+    const mtitle=rate?'Monthly '+ml:ml+' (monthly average)';
+    const mono=lcChartSvg({title:mtitle,xlabel:'Year',ylabel:rate?'Monthly '+ml:ml,style,series:sm,metric}), gm=LC_LAST_GEO;
+    // a running total is only drawn for per-day output (IC)
+    const prod=rate?lcChartSvg({title:'Produced '+ml,xlabel:'Years',ylabel:'Produced '+ml,style,series:sp,metric}):'', gp=LC_LAST_GEO;
     if(!mono&&!prod) return;
-    const slug='ic_'+g.id+'_'+metric.toLowerCase();
-    LC_CHARTS.push({file:slug+'_monthly.png',svg:mono,ser:sm,geo:gm,kind:'monthly'},{file:slug+'_produced.png',svg:prod,ser:sp,geo:gp,kind:'produced'});
-    const idx=LC_CHARTS.length-2;
-    h+='<div class="lc-group"><h3>'+esc(g.title)+'</h3><div class="lc-row">'
-      +'<figure>'+mono+'<button class="lc-png" data-i="'+idx+'">Download PNG</button></figure>'
-      +'<figure>'+prod+'<button class="lc-png" data-i="'+(idx+1)+'">Download PNG</button></figure></div></div>';
+    const slug=(rate?'ic_':'')+g.id+'_'+metric.toLowerCase();
+    let figs='';
+    if(mono){ LC_CHARTS.push({file:slug+'_monthly.png',svg:mono,ser:sm,geo:gm,kind:'monthly',metric}); figs+='<figure>'+mono+'<button class="lc-png" data-i="'+(LC_CHARTS.length-1)+'">Download PNG</button></figure>'; }
+    if(prod){ LC_CHARTS.push({file:slug+'_produced.png',svg:prod,ser:sp,geo:gp,kind:'produced',metric}); figs+='<figure>'+prod+'<button class="lc-png" data-i="'+(LC_CHARTS.length-1)+'">Download PNG</button></figure>'; }
+    h+='<div class="lc-group"><h3>'+esc(g.title)+'</h3><div class="lc-row">'+figs+'</div></div>';
   });
   body.innerHTML=h||'<p class="viewsub">None of the preset countries are in this log.</p>';
   body.querySelectorAll('.lc-png').forEach(b=>b.onclick=()=>lcDownload(+b.dataset.i));
@@ -4964,7 +5140,7 @@ function lcWireHover(fig,c){
     dots.innerHTML=rows.map(o=>'<circle cx="'+X(o.x).toFixed(1)+'" cy="'+Y(o.v).toFixed(1)+'" r="'+(o.i===rows[near].i?5:3.5)+'" fill="'+colorOf_(o.i)+'" stroke="#fff" stroke-width="1"/>').join('');
     const sorted=rows.slice().sort((a,b)=>b.v-a.v);
     tip.innerHTML='<div class="lc-td">'+esc(lcDateLabel(xs,c.kind))+(pinned?'':'')+'</div>'
-      +sorted.map(o=>'<div class="lc-tr'+(o.i===rows[near].i?' on':'')+'"><span class="sw" style="background:'+colorOf_(o.i)+'"></span><span>'+esc(o.name)+'</span><b>'+Math.round(o.v).toLocaleString()+'</b></div>').join('')
+      +sorted.map(o=>'<div class="lc-tr'+(o.i===rows[near].i?' on':'')+'"><span class="sw" style="background:'+colorOf_(o.i)+'"></span><span>'+esc(o.name)+'</span><b>'+(isRate(c.metric)?Math.round(o.v).toLocaleString():fmtMetric(o.v,c.metric))+'</b></div>').join('')
       +'<div class="lc-th">click to pin</div>';
     tip.style.display='';
     const fr=fig.getBoundingClientRect(), w=tip.offsetWidth, hgt=tip.offsetHeight;

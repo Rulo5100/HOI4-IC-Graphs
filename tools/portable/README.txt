@@ -1,27 +1,27 @@
 HOI4 IC GRAPHS (portable)
-No git, Python or install needed. Unzip anywhere and use.
+No git or Python needed. Unzip anywhere and use.
 
 WHAT IS IN HERE
   bar_charts.html          The charts. Opens in any browser, works offline, nothing is uploaded.
-  HOI4_Analyzer.exe        The IC collector (HOI4 IC Analyzer v3.1.0 by zVSciy, third party). Manual in docs\.
-  DataCollection\          Collector DLLs for game versions the analyzer does not ship (1.19.4 fixed, 1.19.5, 1.20.0.0).
-  convert_saves.bat        Turns a folder of saves (for example monthly autosaves) into an IC log. Needs Node.js.
+  HOI4_IC_Tracker.exe      The collector. Reads the running game from outside, nothing is injected.
+                           Needs the .NET 10 Desktop Runtime (Windows offers the download the first time if it is missing).
+  HOI4_Analyzer.exe        The older collector (HOI4 IC Analyzer v3.1.0 by zVSciy, third party). Manual in docs\.
+  DataCollection\          DLLs for the older collector (1.19.4 fixed, 1.19.5, 1.20.0.0).
+  convert_saves.bat        Turns a folder of saves (for example monthly autosaves) into a log. Needs Node.js.
   converter\               The scripts convert_saves.bat uses.
-  logs\                    Example log. Converted logs land here too.
+  logs\                    Example log. Logs from the tracker and converted logs land here too.
 
-COLLECT IC FROM A GAME
-  1. Start HOI4_Analyzer.exe and leave it open.
-  2. Start the game (vanilla or any mod). Collection starts once the game has loaded.
-  3. The log is written as output_<date>.txt in the HOI4 game folder,
-     for example C:\Program Files (x86)\Steam\steamapps\common\Hearts of Iron IV
-
-  The analyzer lists every DLL in the DataCollection folder next to it and picks the one that matches
-  the game version, so nothing needs to be added. A DLL only works for the exact version in its name
-  (see docs\dll_offsets.md). For a version not in the folder, Settings > DataCollection DLLs > Add DLL
-  takes a file named DataCollection_<version>.dll.
+COLLECT FROM A GAME
+  1. Start HOI4_IC_Tracker.exe and leave it open (or click Start HOI4 in it).
+  2. Load a campaign (vanilla or any mod). Tracking starts by itself, also after game updates.
+  3. Every in-game day it writes IC (military, naval, civilian), stability and war support to logs\output_<date>.txt.
+     Factories, manpower, divisions, ships, convoys, fuel and command power come from the newest save
+     (the monthly autosave is enough; saves must not be binary: save_as_binary=no in settings.txt).
+  Details: docs\tracker.md
 
 VIEW THE CHARTS
-  Open bar_charts.html and load a log (.txt) from the game folder or the logs folder.
+  Open bar_charts.html and load a log, or click "Live" (Chrome or Edge) and pick the log the tracker is
+  writing: the charts redraw as the game runs. The Metric menu switches between IC and the country stats.
 
 LOGS FROM SAVES (no collector needed)
   Install Node.js (https://nodejs.org), then drag a folder of .hoi4 saves onto convert_saves.bat.

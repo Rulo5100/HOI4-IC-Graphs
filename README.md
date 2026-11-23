@@ -5,12 +5,15 @@ To build it from a clone: pwsh tools\build_portable.ps1 (the zip is written to d
 
 HOW TO USE:
 1. Clone the Git with Github Desktop (downloading the .zip does not work)
-2. Start HOI4_Analyzer.exe and leave it open
-3. Start hoi4 (works with vanilla and all mods). The analyzer picks the DLL that matches the game version and starts collecting once the game has loaded.
-4. While the game runs, a log file (output_<date>.txt) is written to the hoi4 game folder, e.g. C:\Program Files (x86)\Steam\steamapps\common\Hearts of Iron IV
-5. Open bar_charts.html in a browser and load the log (from the game folder or the logging folder).
+2. Start HOI4_IC_Tracker.exe and leave it open (needs the .NET 10 Desktop Runtime; Windows offers the download if it is missing)
+3. Start hoi4 (works with vanilla and all mods) and load a campaign. The tracker reads the game from outside (nothing is injected) and finds the game data by itself, also after game updates.
+4. While the game runs, a log file (output_<date>.txt) is written to the logging folder: IC every day, plus stability, war support, factories, manpower, divisions, ships, convoys, fuel and command power (the last ones from the autosaves). See docs/tracker.md.
+5. Open bar_charts.html in a browser and load the log, or click "Live" (Chrome or Edge) to follow the game as it runs. The Metric menu switches between IC and the country stats.
+
+The older collector, HOI4_Analyzer.exe with the DataCollection DLLs, still works and is described below.
 
 NEW GAME VERSION?
+HOI4_IC_Tracker.exe needs nothing new: it finds the game data by scanning. The rest of this section is about the older analyzer.
 The analyzer only starts with a DLL made for the exact game version, and it ships DLLs up to 1.19.4.
 Newer versions are in the DataCollection folder next to HOI4_Analyzer.exe (1.19.5 and 1.20.0.0). The analyzer lists every DLL in that folder, so there is nothing to add; with "auto select version" on it picks the one matching the game.
 Each game build moves the addresses the DLL hooks, so a DLL only works for the exact version in its file name. DataCollection_1.19.4.dll is the fixed 1.19.4 build (the older one crashed on the first day tick on 1.19.4.2). DataCollection_1.20.0.0.dll is the 1.19.5 DLL with the four addresses (GetLongString, CGStateDate, CountryDataBase, CGameStateDailyUpdate) changed to the 1.20.0.0 ones; see docs/dll_offsets.md.
@@ -23,12 +26,13 @@ Its own manual is docs/HOI4_Analyzer.md. It replaces the old gui.exe collector (
 
 FOLDERS
   bar_charts.html     the charts (single offline file)
-  HOI4_Analyzer.exe   the IC collector
+  HOI4_IC_Tracker.exe the collector (source in collector, build with pwsh tools\build_tracker.ps1)
+  HOI4_Analyzer.exe   the older collector (injects a DataCollection DLL)
   DataCollection      DLLs for game versions the analyzer does not ship
-  converter           saves_to_log.js: turn a folder of saves into a log (node converter/saves_to_log.js <folder> --daily)
+  converter           saves_to_log.js: turn a folder of saves into a log with IC and the country stats (node converter/saves_to_log.js <folder> --daily)
   ic_calculator       IC Calculator source; after editing, run node ic_calculator/inject_ic.js to rebuild bar_charts.html
   logging             saved logs
-  docs                the analyzer manual
-  tools               build_portable.ps1 and dev scripts
+  docs                tracker.md, the analyzer manual, dll_offsets.md
+  tools               build_portable.ps1, build_tracker.ps1 and dev scripts
 
 https://github.com/otti086-Org/HOI4-IC-Graphs

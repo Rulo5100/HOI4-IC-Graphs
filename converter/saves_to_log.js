@@ -4,10 +4,12 @@
  * in the same format the data-collection DLL writes (output_YYYY-MM-DD_HH-MM-SS.txt), so the
  * result opens in bar_charts.html like any other log.
  *
- *   node saves_to_log.js <folder | save.hoi4 ...> [--out file.txt] [--all] [--daily] [--civ omit|zero|levels]
+ *   node saves_to_log.js <folder | save.hoi4 ...> [--out file.txt] [--all] [--daily] [--no-stats] [--dll-tags] [--civ omit|zero|levels]
  *
  *   --out    output file (default: output_from_saves_<first>_<last>.txt in the current folder)
  *   --all    use every save found (default: only saves dated the 1st of a month, i.e. monthly autosaves)
+ *   --no-stats  only write MIL/NAV(/CIV), not the extra stats (STAB WSUP FCIV FMIL FDOC MANP DIVS SHIP CONV FUEL CMDP)
+ *   --dll-tags  only write the countries the old collector DLL logged (default: every country that exists)
 
  *   --daily  also write one row per day between the saves (straight-line interpolation), like the DLL's daily rows.
  *            Use this for tools that add up daily values (the Line Charts tab); leave it off for a plain monthly file.
@@ -26,7 +28,7 @@
 "use strict";
 const fs = require("fs"), path = require("path");
 
-// The DLL logs a fixed set of countries (not every tag in the save), in the save's own order.
+// The old collector DLL logged this fixed set of countries; --dll-tags limits the output to it.
 const LOGGED = new Set(("GER ENG SOV SWE FRA LUX BEL HOL POL AUS LAT SPR SPN ITA ROM YUG SWI TUR GRE ALB NOR DEN BUL POR FIN IRE HUN " +
   "AST CAN CHI ETH IRQ JAP NZL PER SAF SIA VEN USA MON TAN PAR SLO RAJ PRC MAN DNZ EFR").split(" "));
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -44,16 +46,32 @@ function loadText(file) {
 
 function isTagChar(c) { return (c >= 65 && c <= 90) || (c >= 48 && c <= 57); }
 
-// -> {date:{y,m,d,h}, countries:[{tag, mil, nav, civ, hasLines, states}]} in save order
+// Extra per-country stats written next to MIL/NAV (old viewers skip rows with types they do not know).
+//   STAB stability, WSUP war support (0..1, the stored base value like the save holds it)
+//   FCIV FMIL FDOC civilian / military factories and dockyards in the states a country controls, plus its off-map ones
+//   MANP available manpower (sum of the owned states' pools)   DIVS divisions   SHIP ships   CONV convoys
+//   FUEL fuel stock   CMDP command power
+const STATS = ["STAB", "WSUP", "FCIV", "FMIL", "FDOC", "MANP", "DIVS", "SHIP", "CONV", "FUEL", "CMDP"];
+const BUILDING_STAT = { industrial_complex: "FCIV", arms_factory: "FMIL", dockyard: "FDOC" };
+
+function newCountry(tag) {
+  const c = { tag, mil: 0, nav: 0, civ: 0, hasLines: false, stats: {} };
+  STATS.forEach(k => { c.stats[k] = 0; });
+  return c;
+}
+
+// -> {date:{y,m,d,h}, countries:[{tag, mil, nav, civ, hasLines, stats}]} in save order
 function readSave(file) {
   const text = loadText(file);
   const dm = /\bdate="(\d+)\.(\d+)\.(\d+)\.(\d+)"/.exec(text.slice(0, 20000));
   if (!dm) throw new Error("no date found");
   const lines = text.split("\n");
+  const stateStats = readStates(lines);
   let i = 0;
   while (i < lines.length && lines[i] !== "countries={" && lines[i] !== "countries={\r") i++;
   if (i >= lines.length) throw new Error("no countries block");
   const countries = []; let cur = null, mode = 0;   // mode 1 = military_lines, 2 = naval_lines
+  let sub = "", subB = "";                          // current two-tab child of the country, and three-tab child of it
   for (i++; i < lines.length; i++) {
     const ln = lines[i];
     const c0 = ln.charCodeAt(0);
@@ -64,20 +82,89 @@ function readSave(file) {
     // country header: <tab>TAG={
     if (ln.charCodeAt(4) === 61 && ln.charCodeAt(5) === 123 && ln.charCodeAt(1) !== 9 &&
         isTagChar(ln.charCodeAt(1)) && isTagChar(ln.charCodeAt(2)) && isTagChar(ln.charCodeAt(3))) {
-      cur = { tag: ln.substr(1, 3), mil: 0, nav: 0, civ: 0, hasLines: false };
-      countries.push(cur); mode = 0; continue;
+      cur = newCountry(ln.substr(1, 3));
+      countries.push(cur); mode = 0; sub = ""; continue;
     }
     if (!cur) continue;
-    if (ln.charCodeAt(2) === 9 && ln.charCodeAt(3) !== 9) {            // exactly three tabs: a child of production={}
-      if (ln.startsWith("\t\t\tmilitary_lines={") || ln.startsWith("\t\t\trailway_gun_lines={")) { mode = 1; cur.hasLines = true; }
-      else if (ln.startsWith("\t\t\tnaval_lines={") || ln.startsWith("\t\t\tship_refit_lines={")) { mode = 2; cur.hasLines = true; }
-      else mode = 0;
-    } else if (mode && ln.charCodeAt(3) === 9 && ln.charCodeAt(4) !== 9 && ln.startsWith("\t\t\t\tspeed=")) {
+    if (ln.charCodeAt(1) === 9 && ln.charCodeAt(2) !== 9) {            // exactly two tabs: a direct child of the country
+      const eq = ln.indexOf("=");
+      sub = eq > 0 ? ln.slice(2, eq) : ""; subB = "";
+      if (eq > 0 && ln.charCodeAt(eq + 1) !== 123) {
+        const v = parseFloat(ln.slice(eq + 1));
+        if (sub === "stability") cur.stats.STAB = v;
+        else if (sub === "war_support") cur.stats.WSUP = v;
+        else if (sub === "command_power") cur.stats.CMDP = v;
+        else if (sub === "num_ships") cur.stats.SHIP = v;
+      }
+      continue;
+    }
+    if (ln.charCodeAt(2) === 9 && ln.charCodeAt(3) !== 9) {            // exactly three tabs
+      if (sub === "production") {
+        if (ln.startsWith("\t\t\tmilitary_lines={") || ln.startsWith("\t\t\trailway_gun_lines={")) { mode = 1; cur.hasLines = true; }
+        else if (ln.startsWith("\t\t\tnaval_lines={") || ln.startsWith("\t\t\tship_refit_lines={")) { mode = 2; cur.hasLines = true; }
+        else mode = 0;
+      } else {
+        mode = 0;
+        const eq = ln.indexOf("=");
+        subB = eq > 0 ? ln.slice(3, eq) : "";
+        if (sub === "units" && ln.startsWith("\t\t\tdivision={")) cur.stats.DIVS++;
+        else if (sub === "fuel_status" && subB === "fuel") cur.stats.FUEL = parseFloat(ln.slice(eq + 1));
+      }
+      continue;
+    }
+    if (mode && ln.charCodeAt(3) === 9 && ln.charCodeAt(4) !== 9 && ln.startsWith("\t\t\t\tspeed=")) {
       const v = parseFloat(ln.slice(10));
       if (mode === 1) cur.mil += v; else cur.nav += v;
+    } else if (sub === "buildings" && BUILDING_STAT[subB] && ln.startsWith("\t\t\t\tlevel=")) {
+      cur.stats[BUILDING_STAT[subB]] += parseFloat(ln.slice(10));    // off-map factories
+    } else if (sub === "convoys" && ln.startsWith("\t\t\t\t\tamount=")) {
+      cur.stats.CONV += parseFloat(ln.slice(12));
     }
   }
+  countries.forEach(c => {
+    const s = stateStats[c.tag];
+    if (!s) return;
+    ["FCIV", "FMIL", "FDOC", "MANP"].forEach(k => { c.stats[k] += s[k]; });
+    c.ownsStates = s.states > 0;
+  });
   return { date: { y: +dm[1], m: +dm[2], d: +dm[3], h: +dm[4] }, countries };
+}
+
+// factories per controller and manpower per owner from the states block -> {TAG: {FCIV, FMIL, FDOC, MANP, states}}
+function readStates(lines) {
+  const out = {};
+  const get = t => out[t] || (out[t] = { FCIV: 0, FMIL: 0, FDOC: 0, MANP: 0, states: 0 });
+  let i = 0;
+  while (i < lines.length && lines[i] !== "states={" && lines[i] !== "states={\r") i++;
+  if (i >= lines.length) return out;
+  let st = null, bld = "", inBuildings = false, inPool = false;
+  const commit = () => {
+    if (!st || !st.owner) return;
+    const ctl = get(st.controller || st.owner), own = get(st.owner);
+    ctl.FCIV += st.FCIV; ctl.FMIL += st.FMIL; ctl.FDOC += st.FDOC;
+    own.MANP += st.MANP; own.states++;
+  };
+  for (i++; i < lines.length; i++) {
+    const ln = lines[i];
+    if (ln.charCodeAt(0) !== 9) { if (ln.charCodeAt(0) === 125) break; continue; }   // "}" closes states={
+    if (ln.charCodeAt(1) !== 9) {                                       // <tab>123={ starts a state
+      if (/^\t\d+=\{/.test(ln)) { commit(); st = { owner: null, controller: null, FCIV: 0, FMIL: 0, FDOC: 0, MANP: 0 }; }
+      continue;
+    }
+    if (!st) continue;
+    if (ln.charCodeAt(2) !== 9) {                                       // two tabs: a direct child of the state
+      inBuildings = ln.startsWith("\t\tbuildings={"); inPool = ln.startsWith("\t\tmanpower_pool={");
+      if (ln.startsWith("\t\towner=\"")) st.owner = ln.substr(9, 3);
+      else if (ln.startsWith("\t\tcontroller=\"")) st.controller = ln.substr(14, 3);
+      continue;
+    }
+    if (inBuildings) {
+      if (ln.charCodeAt(3) !== 9) { const eq = ln.indexOf("="); bld = eq > 0 ? ln.slice(3, eq) : ""; }
+      else if (BUILDING_STAT[bld] && ln.startsWith("\t\t\t\tlevel=")) st[BUILDING_STAT[bld]] += parseFloat(ln.slice(10));
+    } else if (inPool && ln.startsWith("\t\t\tavailable=")) st.MANP += parseFloat(ln.slice(13));
+  }
+  commit();
+  return out;
 }
 
 // civilian factory levels per owner from the states block (only used for --civ levels)
@@ -107,15 +194,17 @@ function fmtDate(d) { return " " + d.h + ":00, " + d.d + " " + MONTHS[d.m - 1] +
 
 function main() {
   const args = process.argv.slice(2);
-  let out = null, all = false, daily = false, civ = "omit"; const inputs = [];
+  let out = null, all = false, daily = false, civ = "omit", stats = true, onlyListed = false; const inputs = [];
   for (let k = 0; k < args.length; k++) {
     if (args[k] === "--out") out = args[++k];
     else if (args[k] === "--all") all = true;
     else if (args[k] === "--daily") daily = true;
+    else if (args[k] === "--no-stats") stats = false;
+    else if (args[k] === "--dll-tags") onlyListed = true;
     else if (args[k] === "--civ") civ = args[++k];
     else inputs.push(args[k]);
   }
-  if (!inputs.length) { console.error("usage: node saves_to_log.js <folder | saves...> [--out file] [--all] [--daily] [--civ omit|zero|levels]"); process.exit(1); }
+  if (!inputs.length) { console.error("usage: node saves_to_log.js <folder | saves...> [--out file] [--all] [--daily] [--no-stats] [--dll-tags] [--civ omit|zero|levels]"); process.exit(1); }
   if (["omit", "zero", "levels"].indexOf(civ) < 0) { console.error("--civ must be omit, zero or levels"); process.exit(1); }
 
   let files = [];
@@ -145,12 +234,16 @@ function main() {
   const sorted = [...byKey.values()].sort((a, b) => a.key - b.key);
 
   const lines = [];
-  const emit = (stamp, c, mil, nav, cv) => {
+  const emit = (stamp, c, mil, nav, cv, st) => {
     const row = (type, v) => lines.push(stamp + " " + c.tag + " " + type + " 1 " + v.toFixed(6) + "     ");
     row("MIL", mil); row("NAV", nav);
     if (civ === "zero") row("CIV", 0); else if (civ === "levels") row("CIV", cv);
+    if (stats) STATS.forEach(k => row(k, st[k]));
   };
-  const logged = r => r.countries.filter(c => LOGGED.has(c.tag) && !(c.tag === "EFR" && !c.hasLines));   // EFR only once it exists
+  // a country is written once it exists on the map or has production lines (the tag list in a save also holds
+  // every releasable that does not exist yet)
+  const logged = r => r.countries.filter(c => (c.ownsStates || c.hasLines) && (!onlyListed || LOGGED.has(c.tag)));
+  const lerpStats = (a, b, t) => { const o = {}; STATS.forEach(k => { o[k] = a[k] + (b[k] - a[k]) * t; }); return o; };
   let prev = null;
   sorted.forEach(r => {
     // --daily: fill the days between two saves by straight-line interpolation (a monthly set otherwise has 1 row per month,
@@ -160,13 +253,13 @@ function main() {
       for (let k = 1; k < n; k++) {
         const t = k / n, d = fromOrdinal(ordinal(prev.date) + k), stamp = fmtDate({ y: d.y, m: d.m, d: d.d, h: prev.date.h });
         logged(r).forEach(c => {
-          const p = pm.get(c.tag) || { mil: 0, nav: 0, civ: 0 };
-          emit(stamp, c, p.mil + (c.mil - p.mil) * t, p.nav + (c.nav - p.nav) * t, p.civ + (c.civ - p.civ) * t);
+          const p = pm.get(c.tag) || newCountry(c.tag);
+          emit(stamp, c, p.mil + (c.mil - p.mil) * t, p.nav + (c.nav - p.nav) * t, p.civ + (c.civ - p.civ) * t, lerpStats(p.stats, c.stats, t));
         });
       }
     }
     const stamp = fmtDate(r.date);
-    logged(r).forEach(c => emit(stamp, c, c.mil, c.nav, c.civ));
+    logged(r).forEach(c => emit(stamp, c, c.mil, c.nav, c.civ, c.stats));
     prev = r;
   });
   const a = sorted[0].date, b = sorted[sorted.length - 1].date;
