@@ -27,11 +27,23 @@ The save stats are read from the newest `.hoi4` file in `Documents\Paradox Inter
 
 When a save is loaded (the date goes back) the tracker keeps writing to the same file. The charts keep the last row written for each date, so the replayed branch replaces the old one.
 
+## Where logs go
+
+Logs go to the `logging` folder next to the exe, so with the exe in the repo they land in `HOI4-IC-Graphs\logging` (a portable copy uses its `logs` folder; Change folder remembers another one in `%LOCALAPPDATA%\HOI4_IC_Tracker\settings.txt`). A log is named after the enabled mod and the real date and time it started, for example `BFFU-DEV_2026-11-23_01-14.txt` (`Vanilla_...` without mods).
+
+If the older analyzer runs at the same time, the logs it writes into the game folder are copied into the log folder too, as `<mod>_analyzer_<date>.txt`, and kept up to date.
+
+## Charts, fed automatically
+
+**Charts** in the tracker opens `http://localhost:43230/`, served by the tracker itself (only this computer can reach it). The page loads the log being written by itself and adds new days every 2 seconds, no file picking. The **Log** menu at the top switches to any log in the log folder or to the analyzer's logs in the game folder. Opening `bar_charts.html` directly from disk still works as before (Load file, or **● Live** in Chrome or Edge).
+
+## Merging logs
+
+A campaign often ends up in several logs (a crash, a restart, the collector started late). **Merge logs** in the tracker, or **Merge…** on the chart page, joins them: rows are grouped by in-game day, inside one log a later block for a day wins (a reloaded save replays days), and across logs the most recently written log wins. The result is sorted by date and saved as `<mod>_merged_<first day>_to_<last day>.txt` in the log folder; the originals are not changed. The summary says how many days overlapped and how many are missing in between.
+
 ## Window
 
-Start HOI4, open the charts, open or change the log folder, start a new log. The bars show the top countries of the last day for any logged metric. Logs go to the `logging` folder next to the exe by default (Change folder remembers another one in `%LOCALAPPDATA%\HOI4_IC_Tracker\settings.txt`).
-
-In `bar_charts.html`, **● Live** (Chrome or Edge) picks the log the tracker is writing and redraws every few seconds as days come in.
+Start HOI4, open the charts, open or change the log folder, start a new log, merge logs. The bars show the top countries of the last day for any logged metric.
 
 ## Command line
 

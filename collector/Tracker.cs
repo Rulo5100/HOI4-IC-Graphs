@@ -74,12 +74,43 @@ sealed class Tracker
         }
     }
 
+    // logs the older analyzer writes into the game folder while the tracker runs are copied into the log folder as
+    // <mod>_analyzer_<its date>.txt and kept up to date
+    readonly DateTime started = DateTime.Now;
+    DateTime nextSync;
+    readonly Dictionary<string, (long size, string dest)> synced = new();
+    public string AnalyzerNote = "";
+    void SyncAnalyzerLogs()
+    {
+        if (GameDir == null || DateTime.Now < nextSync) return;
+        nextSync = DateTime.Now.AddSeconds(10);
+        try
+        {
+            foreach (var f in new DirectoryInfo(GameDir).GetFiles("output_*.txt"))
+            {
+                if (f.LastWriteTime < started) continue;
+                synced.TryGetValue(f.FullName, out var known);
+                if (known.size == f.Length) continue;
+                string dest = known.dest ?? Path.Combine(OutDir, ReadModName() + "_analyzer_" + f.Name["output_".Length..]);
+                Directory.CreateDirectory(OutDir);
+                using (var src = new FileStream(f.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (var dst = new FileStream(dest, FileMode.Create, FileAccess.Write, FileShare.Read))
+                    src.CopyTo(dst);
+                synced[f.FullName] = (f.Length, dest);
+                AnalyzerNote = "analyzer log copied to " + Path.GetFileName(dest);
+            }
+        }
+        catch { }
+    }
+
     void RunOnce()
     {
+        SyncAnalyzerLogs();
         var p = Process.GetProcessesByName("hoi4").FirstOrDefault();
         if (p == null) { State = Phase.NoGame; Status = "Waiting for hoi4.exe"; Thread.Sleep(1000); return; }
         using var mem = new ProcessMemory(p);
         GameVersion = ReadGameVersion(mem.ExePath);
+        GameDir = Path.GetDirectoryName(mem.ExePath);
         var game = new Game(mem, Layout);
         State = Phase.WaitingForCampaign; Status = "hoi4.exe found, waiting for a campaign to load";
         int lastDay = -1;
@@ -92,24 +123,57 @@ sealed class Tracker
                 Found = game.HowFound;
             }
             CheckSaves();
+            SyncAnalyzerLogs();
             int h = game.Hours();
             if (h == 0) { State = Phase.WaitingForCampaign; Status = "In the menu, waiting for a campaign"; lastDay = -1; Thread.Sleep(500); continue; }
             int day = h / 24;
             if (day != lastDay)
             {
-                if (lastDay >= 0 && day < lastDay) Reloads++;        // a save was loaded: keep writing, later rows win in the charts
+                if (lastDay >= 0 && day < lastDay) Reloads++;        // a save was loaded: keep writing, later rows win in the charts and merges
                 var s = game.Read();
                 if (s != null && s.Countries.Count > 0)
                 {
-                    Write(s);
-                    Last = s; LastHours = s.Hours; DaysLogged++;
+                    // the first reading after attaching or loading may come before the game's own day update
+                    // (production not computed yet), so only real day changes are written
+                    bool first = lastDay < 0 || day < lastDay || day > lastDay + 3;    // attach, or a save was loaded
+                    if (!first) { Write(s); DaysLogged++; }
+                    Last = s; LastHours = s.Hours;
                     lastDay = day;
-                    State = Phase.Tracking; Status = "Tracking " + Game.Pretty(s.Hours);
+                    State = Phase.Tracking; Status = first ? "Waiting for the next in-game day" : "Tracking " + Game.Pretty(s.Hours);
                 }
             }
             Thread.Sleep(10);
         }
         State = Phase.NoGame; Status = "hoi4.exe closed, waiting for it again";
+    }
+
+    public string ModName = "", GameDir;
+    static readonly string UserDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Paradox Interactive", "Hearts of Iron IV");
+
+    /// Name of the enabled mod from the launcher's dlc_load.json and the mod's descriptor ("Vanilla" without mods,
+    /// "First+2" with three mods). Made safe for a file name, with no "_" so it can be split off again.
+    public static string ReadModName()
+    {
+        try
+        {
+            var json = File.ReadAllText(Path.Combine(UserDir, "dlc_load.json"));
+            var block = System.Text.RegularExpressions.Regex.Match(json, "\"enabled_mods\"\\s*:\\s*\\[(.*?)\\]", System.Text.RegularExpressions.RegexOptions.Singleline);
+            var mods = System.Text.RegularExpressions.Regex.Matches(block.Groups[1].Value, "\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToList();
+            if (mods.Count == 0) return "Vanilla";
+            string name = Path.GetFileNameWithoutExtension(mods[0]);
+            var desc = Path.Combine(UserDir, mods[0].Replace('/', Path.DirectorySeparatorChar));
+            if (File.Exists(desc))
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(desc), "^\\s*name\\s*=\\s*\"([^\"]+)\"", System.Text.RegularExpressions.RegexOptions.Multiline);
+                if (m.Success) name = m.Groups[1].Value;
+            }
+            var safe = new string(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) || c == '_' || char.IsWhiteSpace(c) ? '-' : c).ToArray()).Trim('-');
+            while (safe.Contains("--")) safe = safe.Replace("--", "-");
+            if (safe.Length > 40) safe = safe[..40];
+            if (safe.Length == 0) safe = "Mod";
+            return mods.Count > 1 ? safe + "+" + (mods.Count - 1) : safe;
+        }
+        catch { return "HOI4"; }
     }
 
     // "rawVersion": "1.20.0.0" in launcher-settings.json next to hoi4.exe
@@ -131,7 +195,11 @@ sealed class Tracker
             if (LogFile == null)
             {
                 Directory.CreateDirectory(OutDir);
-                LogFile = Path.Combine(OutDir, "output_" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture) + ".txt");
+                // <mod>_<real date and time>.txt, for example BFFU-DEV_2026-11-23_01-14.txt
+                ModName = ReadModName();
+                string stem = ModName + "_" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm", CultureInfo.InvariantCulture);
+                LogFile = Path.Combine(OutDir, stem + ".txt");
+                for (int n = 2; File.Exists(LogFile); n++) LogFile = Path.Combine(OutDir, stem + "_" + n + ".txt");
             }
             var sb = new StringBuilder(s.Countries.Count * 800);
             string stamp = Game.Stamp(s.Hours);

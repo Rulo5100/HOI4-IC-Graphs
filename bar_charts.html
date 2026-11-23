@@ -321,6 +321,13 @@
   .tlegend .leg{cursor:pointer;padding:3px 9px;border-radius:999px;border:1px solid transparent;user-select:none}
   .tlegend .leg:hover{border-color:var(--line);background:var(--panel2)}
   .tlegend .leg.off{opacity:.35;text-decoration:line-through}
+  .modal{position:fixed;inset:0;z-index:50;background:rgba(5,7,10,.6);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px}
+  .modalcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;width:min(640px,100%);max-height:85vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .mergelist{overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg);flex:1;min-height:120px}
+  .mergelist label{display:flex;align-items:center;gap:10px;padding:7px 12px;margin:0;color:var(--fg);font-size:13px;cursor:pointer;border-bottom:1px solid var(--line)}
+  .mergelist label:hover{background:var(--panel2)}
+  .mergelist .meta{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
+  .mergelist .grp{padding:6px 12px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.6px;background:var(--panel2)}
 </style>
 </head>
 <body>
@@ -329,6 +336,8 @@
   <button id="loadBtn" class="primary">📂 Load file 1…</button>
   <input id="file" type="file" accept=".txt" style="display:none">
   <button id="liveBtn" title="Pick the log the tracker is writing; the charts redraw as new days come in (Chrome or Edge)">● Live</button>
+  <span id="trkWrap" class="ctl" style="display:none"><label>Log</label><select id="trkLog" style="max-width:360px"></select>
+    <button id="trkMerge" title="Join logs of one campaign (after a crash or restart) into one">Merge…</button></span>
   <span id="fileName" style="color:var(--muted)"></span>
   <button id="loadBtn2" style="display:none">＋ File 2 (compare)</button>
   <input id="file2" type="file" accept=".txt" style="display:none">
@@ -397,6 +406,19 @@
     <div class="ctl" style="gap:8px">
       <button id="applyFactions" class="primary">Apply factions</button>
       <button id="resetFactions">Reset to default</button>
+    </div>
+  </div>
+</div>
+
+<div id="mergeBox" class="modal" style="display:none">
+  <div class="modalcard">
+    <p class="viewtitle" style="margin-top:0">Merge logs</p>
+    <p class="viewsub">Tick the logs of one campaign (for example the runs before and after a crash). Rows are joined by in-game day;
+      where logs overlap, the most recently written one is kept. The result is saved as a new log in the log folder, the originals stay as they are.</p>
+    <div id="mergeList" class="mergelist"></div>
+    <div class="ctl" style="gap:8px;margin-top:14px;justify-content:flex-end">
+      <span id="mergeMsg" class="viewsub" style="margin:0 auto 0 0"></span>
+      <button id="mergeCancel">Cancel</button><button id="mergeGo" class="primary">Merge</button>
     </div>
   </div>
 </div>
@@ -3577,7 +3599,91 @@ $('liveBtn').onclick=async()=>{
   };
   tick();
 };
-function stopLive(){ if(LIVE&&LIVE.timer) clearTimeout(LIVE.timer); LIVE=null; $('liveBtn').classList.remove('live'); }
+function stopLive(){ if(LIVE&&LIVE.timer) clearTimeout(LIVE.timer); LIVE=null; $('liveBtn').classList.remove('live'); if(TRK.timer){ clearTimeout(TRK.timer); TRK.timer=null; } }
+
+/* ---------- fed by HOI4_IC_Tracker.exe: when the tracker serves this page, it loads the logs by itself ---------- */
+const TRK={on:false,name:null,from:0,st:null,timer:null,loaded:false,logName:null,logs:[],gen:0};
+async function trkInit(){
+  if(!/^https?:$/.test(location.protocol)) return;
+  let s; try{ const r=await fetch('/api/status'); if(!r.ok) return; s=await r.json(); }catch(e){ return; }
+  TRK.on=true;
+  $('trkWrap').style.display=''; $('liveBtn').style.display='none';
+  $('hint').querySelector('p').textContent='Waiting for the tracker: start HOI4 and load a campaign.';
+  await trkList(s);
+  // follow the game when the tracker is writing a log, otherwise open the newest log
+  const first=s.log?'':(TRK.logs[0]?TRK.logs[0].name:'');
+  $('trkLog').value=first;
+  $('trkLog').onchange=()=>trkOpen($('trkLog').value);
+  trkOpen(first);
+}
+async function trkList(s){
+  if(!s){ try{ s=await (await fetch('/api/status')).json(); }catch(e){ s={}; } }
+  try{ TRK.logs=await (await fetch('/api/logs')).json(); }catch(e){ TRK.logs=[]; }
+  const sel=$('trkLog'), cur=sel.value;
+  const opt=l=>'<option value="'+esc(l.name)+'">'+esc(l.name.replace(/^[a-z]+\//,''))+'  ('+(l.size/1048576).toFixed(1)+' MB, '+esc(l.modified)+')</option>';
+  let h='<option value="">● Live: '+(s.log?esc(s.log):'game being tracked')+'</option>';
+  const mine=TRK.logs.filter(l=>l.name.startsWith('logs/')), game=TRK.logs.filter(l=>l.name.startsWith('game/'));
+  if(mine.length) h+='<optgroup label="Logs folder">'+mine.map(opt).join('')+'</optgroup>';
+  if(game.length) h+='<optgroup label="Analyzer logs in the game folder">'+game.map(opt).join('')+'</optgroup>';
+  sel.innerHTML=h;
+  if([...sel.options].some(o=>o.value===cur)) sel.value=cur;
+}
+function trkOpen(name){
+  if(TRK.timer){ clearTimeout(TRK.timer); TRK.timer=null; }
+  if(LIVE) stopLive();
+  Object.assign(TRK,{name,from:0,st:newParse(),loaded:false,logName:null,gen:TRK.gen+1});
+  $('fileName').textContent=name?'loading '+name.replace(/^[a-z]+\//,'')+' …':'waiting for the tracker to log a day …';
+  trkPoll(TRK.gen);
+}
+async function trkPoll(gen){
+  if(gen!==TRK.gen) return;
+  const live=TRK.name==='';
+  try{
+    const r=await fetch('/api/log?from='+TRK.from+(live?'':'&name='+encodeURIComponent(TRK.name)));
+    if(gen!==TRK.gen) return;
+    if(r.ok){
+      const logName=r.headers.get('X-Log-Name')||TRK.name;
+      if(live&&TRK.logName&&logName!==TRK.logName){        // the tracker started a new log: begin again with it
+        Object.assign(TRK,{from:0,st:newParse(),loaded:false,logName:null}); trkList();
+        TRK.timer=setTimeout(()=>trkPoll(gen),0); return;
+      }
+      TRK.logName=logName;
+      const text=await r.text();
+      TRK.from=+(r.headers.get('X-Next-From')||TRK.from);
+      if(text.length){
+        feedParse(TRK.st,text);
+        let parsed=null; try{ parsed=finishParse(TRK.st); }catch(e){}
+        if(parsed){
+          if(!TRK.loaded){ useParsed(parsed,logName,1); TRK.loaded=true; }
+          else liveUpdate(parsed,logName);
+          if(!live) $('fileName').textContent=logName+'  ('+parsed.countries.length+' countries, '+parsed.dates.length+' days)';
+        }
+      }
+    }else if(live&&!TRK.loaded) $('fileName').textContent='waiting for the tracker to log a day …';
+  }catch(e){ if(live) $('fileName').textContent='tracker not reachable, retrying …'; }
+  if(live&&gen===TRK.gen) TRK.timer=setTimeout(()=>trkPoll(gen),2000);
+}
+$('trkMerge').onclick=async()=>{
+  await trkList();
+  const grp=(t,ls)=>ls.length?'<div class="grp">'+t+'</div>'+ls.map(l=>'<label><input type="checkbox" value="'+esc(l.name)+'">'+esc(l.name.replace(/^[a-z]+\//,''))
+    +'<span class="meta">'+(l.size/1048576).toFixed(1)+' MB, '+esc(l.modified)+'</span></label>').join(''):'';
+  $('mergeList').innerHTML=grp('Logs folder',TRK.logs.filter(l=>l.name.startsWith('logs/')))+grp('Analyzer logs in the game folder',TRK.logs.filter(l=>l.name.startsWith('game/')))
+    ||'<p class="viewsub" style="padding:12px">No logs found.</p>';
+  $('mergeMsg').textContent=''; $('mergeBox').style.display='';
+};
+$('mergeCancel').onclick=()=>{ $('mergeBox').style.display='none'; };
+$('mergeGo').onclick=async()=>{
+  const names=[...$('mergeList').querySelectorAll('input:checked')].map(i=>i.value);
+  if(names.length<2){ $('mergeMsg').textContent='Tick at least two logs.'; return; }
+  $('mergeMsg').textContent='Merging …';
+  try{
+    const res=await (await fetch('/api/merge',{method:'POST',headers:{'X-Tracker':'1','Content-Type':'text/plain'},body:names.join('\n')})).json();
+    if(res.error){ $('mergeMsg').textContent=res.error; return; }
+    $('mergeBox').style.display='none';
+    await trkList(); $('trkLog').value=res.name; trkOpen(res.name);
+    alert('Merged '+names.length+' logs into\n'+res.summary);
+  }catch(e){ $('mergeMsg').textContent='Merge failed: '+e.message; }
+};
 // swap in the re-read data but keep the selection, factions, tab and metric as they are
 function liveUpdate(parsed,name){
   const before=new Set(DATA?DATA.countries:[]);
@@ -3596,50 +3702,68 @@ function loadFile(file,slot){
   nameEl.textContent='reading '+file.name+' …';
   const r=new FileReader();
   r.onload=()=>{
-    try{
-      const parsed=parse(r.result);
-      if(slot===2){
-        DATA2=parsed; NAME2=file.name;
-        nameEl.textContent='2: '+file.name+'  ('+parsed.dates.length+' days)';
-        assignColors();
-        $('tabCompare').style.display='';
-        populateCmpWhen();
-        [['yearlyFile','yearlyFileWrap'],['raceFile','raceFileWrap'],['finalFile','finalFileWrap'],['timelineFile','timelineFileWrap']]
-          .forEach(([sel,wrap])=>{
-            $(wrap).style.display=wrap==='finalFileWrap'?'flex':'';
-            $(sel).options[0].textContent='File 1 — '+NAME1;
-            $(sel).options[1].textContent='File 2 — '+NAME2;
-          });
-      }else{
-        DATA=parsed; NAME1=file.name;
-        nameEl.textContent='1: '+file.name+'  ('+parsed.countries.length+' countries, '+parsed.dates.length+' days)';
-        assignColors();
-        selected=new Set(DATA.countries);
-        $('factionText').value=defaultFactionText();
-        factions=parseFactions($('factionText').value);
-        buildCountryGrid();
-        buildPresets();
-        $('hint').style.display='none';
-        $('tabs').style.display='flex';
-        $('panelBtn').style.display='';
-        $('loadBtn2').style.display='';
-        if(DATA2){$('tabCompare').style.display='';populateCmpWhen();}
-        setupRace();
-      }
-      buildMetricMenu();
-      render();
-    }catch(err){
+    let parsed;
+    try{ parsed=parse(r.result); }
+    catch(err){
       console.error(err);
       nameEl.textContent='Error parsing '+file.name;
       alert('Could not parse '+file.name+'\n'+err.message);
+      return;
     }
+    useParsed(parsed,file.name,slot);
   };
   r.readAsText(file);
 }
 
+// show a parsed log as file 1 or file 2
+function useParsed(parsed,name,slot){
+  const nameEl=slot===2?$('fileName2'):$('fileName');
+  if(slot===2){
+    DATA2=parsed; NAME2=name;
+    nameEl.textContent='2: '+name+'  ('+parsed.dates.length+' days)';
+    assignColors();
+    $('tabCompare').style.display='';
+    populateCmpWhen();
+    [['yearlyFile','yearlyFileWrap'],['raceFile','raceFileWrap'],['finalFile','finalFileWrap'],['timelineFile','timelineFileWrap']]
+      .forEach(([sel,wrap])=>{
+        $(wrap).style.display=wrap==='finalFileWrap'?'flex':'';
+        $(sel).options[0].textContent='File 1: '+NAME1;
+        $(sel).options[1].textContent='File 2: '+NAME2;
+      });
+  }else{
+    DATA=parsed; NAME1=name;
+    nameEl.textContent='1: '+name+'  ('+parsed.countries.length+' countries, '+parsed.dates.length+' days)';
+    assignColors();
+    selected=new Set(DATA.countries);
+    $('factionText').value=defaultFactionText();
+    factions=parseFactions($('factionText').value);
+    buildCountryGrid();
+    buildPresets();
+    $('hint').style.display='none';
+    $('tabs').style.display='flex';
+    $('panelBtn').style.display='';
+    $('loadBtn2').style.display='';
+    if(DATA2){$('tabCompare').style.display='';populateCmpWhen();}
+    setupRace();
+  }
+  buildMetricMenu();
+  render();
+}
+
 function parse(text){
-  const byDate=new Map();      // dateKey -> {sort,label,year, perC:Map(country->{MIL,NAV,CIV,...stats})}
-  const countrySet=new Set(), metricSet=new Set();
+  const st=newParse(); feedParse(st,text); return finishParse(st);
+}
+// incremental parsing, so a log that is still being written can be fed piece by piece
+function newParse(){ return {byDate:new Map(),countrySet:new Set(),metricSet:new Set()}; }
+function finishParse(st){
+  const dates=[...st.byDate.values()].sort((a,b)=>a.sort-b.sort);
+  const countries=[...st.countrySet].sort();
+  if(!dates.length)throw new Error('No valid data rows found.');
+  return {dates,countries,metrics:[...st.metricSet]};
+}
+function feedParse(st,text){
+  const byDate=st.byDate;      // dateKey -> {sort,label,year, perC:Map(country->{MIL,NAV,CIV,...stats})}
+  const countrySet=st.countrySet, metricSet=st.metricSet;
   const lines=text.split('\n');
   for(let i=0;i<lines.length;i++){
     const line=lines[i];
@@ -3664,10 +3788,6 @@ function parse(text){
     cc[type]=val;
     countrySet.add(country);
   }
-  const dates=[...byDate.values()].sort((a,b)=>a.sort-b.sort);
-  const countries=[...countrySet].sort();
-  if(!dates.length)throw new Error('No valid data rows found.');
-  return {dates,countries,metrics:[...metricSet]};
 }
 
 function valOf(rec,country,metric){
@@ -5162,6 +5282,8 @@ $('lcAll').onclick=()=>{ LC_CHARTS.forEach((c,i)=>setTimeout(()=>lcDownload(i),i
 $('lcFactionText').value=LC_OAK_FACTIONS;
 $('lcApply').onclick=()=>{ LC_FACTIONS=parseFactions($('lcFactionText').value); renderLineCharts(); };
 $('lcReset').onclick=()=>{ $('lcFactionText').value=LC_OAK_FACTIONS; LC_FACTIONS=null; renderLineCharts(); };
+
+trkInit();    // when HOI4_IC_Tracker.exe serves this page, load its logs straight away
 
 </script>
 </body>

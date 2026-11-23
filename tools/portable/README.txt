@@ -14,14 +14,15 @@ WHAT IS IN HERE
 COLLECT FROM A GAME
   1. Start HOI4_IC_Tracker.exe and leave it open (or click Start HOI4 in it).
   2. Load a campaign (vanilla or any mod). Tracking starts by itself, also after game updates.
-  3. Every in-game day it writes IC (military, naval, civilian), stability and war support to logs\output_<date>.txt.
+  3. Every in-game day it writes IC (military, naval, civilian), stability and war support to logs\<mod>_<date>.txt.
      Factories, manpower, divisions, ships, convoys, fuel and command power come from the newest save
      (the monthly autosave is enough; saves must not be binary: save_as_binary=no in settings.txt).
   Details: docs\tracker.md
 
 VIEW THE CHARTS
-  Open bar_charts.html and load a log, or click "Live" (Chrome or Edge) and pick the log the tracker is
-  writing: the charts redraw as the game runs. The Metric menu switches between IC and the country stats.
+  Click Charts in the tracker: the page opens in your browser and follows the game by itself. Its Log menu
+  opens older logs and Merge joins the logs of one campaign (after a crash or restart) into one.
+  Without the tracker, open bar_charts.html and load a log. The Metric menu switches between IC and the country stats.
 
 LOGS FROM SAVES (no collector needed)
   Install Node.js (https://nodejs.org), then drag a folder of .hoi4 saves onto convert_saves.bat.

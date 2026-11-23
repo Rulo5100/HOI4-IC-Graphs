@@ -44,7 +44,10 @@ static class Program
         var tracker = new Tracker { Layout = layout, OutDir = od >= 0 ? args[od + 1] : settings.OutDir ?? DefaultOutDir(baseDir) };
         tracker.Notes.AddRange(notes);
         tracker.Start();
-        var form = new MainForm(tracker, settings, baseDir);
+        var page = new[] { Path.Combine(baseDir, "bar_charts.html"), Path.Combine(baseDir, "..", "bar_charts.html") }.FirstOrDefault(File.Exists);
+        var server = new LiveServer(tracker, page == null ? Path.Combine(baseDir, "bar_charts.html") : Path.GetFullPath(page));
+        server.Start();
+        var form = new MainForm(tracker, settings, baseDir, server);
         if (shot >= 0)
         {
             var t = new System.Windows.Forms.Timer { Interval = 4000 };
@@ -65,7 +68,9 @@ static class Program
 
     public static string DefaultOutDir(string baseDir)
     {
-        foreach (var d in new[] { Path.Combine(baseDir, "logging"), Path.Combine(baseDir, "..", "logging") })
+        // the repo's (or portable copy's) logging folder next to the exe; the GitHub clone as a fallback
+        var clone = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "GitHub", "HOI4-IC-Graphs", "logging");
+        foreach (var d in new[] { Path.Combine(baseDir, "logging"), Path.Combine(baseDir, "logs"), Path.Combine(baseDir, "..", "logging"), clone })
             if (Directory.Exists(d)) return Path.GetFullPath(d);
         return Path.Combine(baseDir, "logs");
     }

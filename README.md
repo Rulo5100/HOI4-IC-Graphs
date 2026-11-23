@@ -7,8 +7,8 @@ HOW TO USE:
 1. Clone the Git with Github Desktop (downloading the .zip does not work)
 2. Start HOI4_IC_Tracker.exe and leave it open (needs the .NET 10 Desktop Runtime; Windows offers the download if it is missing)
 3. Start hoi4 (works with vanilla and all mods) and load a campaign. The tracker reads the game from outside (nothing is injected) and finds the game data by itself, also after game updates.
-4. While the game runs, a log file (output_<date>.txt) is written to the logging folder: IC every day, plus stability, war support, factories, manpower, divisions, ships, convoys, fuel and command power (the last ones from the autosaves). See docs/tracker.md.
-5. Open bar_charts.html in a browser and load the log, or click "Live" (Chrome or Edge) to follow the game as it runs. The Metric menu switches between IC and the country stats.
+4. While the game runs, a log named after the mod and date (for example BFFU-DEV_2026-11-23_01-14.txt) is written to the logging folder: IC every day, plus stability, war support, factories, manpower, divisions, ships, convoys, fuel and command power (the last ones from the autosaves). See docs/tracker.md.
+5. Click Charts in the tracker: the chart page opens and follows the game by itself. The Log menu there opens older logs, Merge joins the logs of one campaign, and the Metric menu switches between IC and the country stats. bar_charts.html can also be opened directly and a log loaded by hand.
 
 The older collector, HOI4_Analyzer.exe with the DataCollection DLLs, still works and is described below.
 

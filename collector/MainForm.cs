@@ -18,9 +18,11 @@ sealed class MainForm : Form
     readonly System.Windows.Forms.Timer timer;
     Color dot = Muted;
 
-    public MainForm(Tracker t, Settings s, string dir)
+    readonly LiveServer server;
+
+    public MainForm(Tracker t, Settings s, string dir, LiveServer srv)
     {
-        tracker = t; settings = s; baseDir = dir;
+        tracker = t; settings = s; baseDir = dir; server = srv;
         Text = "HOI4 IC Tracker";
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         BackColor = Bg; ForeColor = Fg;
@@ -49,6 +51,7 @@ sealed class MainForm : Form
         buttons.Controls.Add(Btn("Open logs", (o, e) => Open(tracker.OutDir)));
         buttons.Controls.Add(Btn("Change folder", (o, e) => ChangeFolder()));
         buttons.Controls.Add(Btn("New log", (o, e) => { tracker.NewFile(); }));
+        buttons.Controls.Add(Btn("Merge logs", (o, e) => MergeLogs()));
 
         var sel = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 36, Padding = new Padding(16, 4, 16, 0), BackColor = Bg };
         sel.Controls.Add(new Label { Text = "Top countries by", AutoSize = true, ForeColor = Muted, Margin = new Padding(0, 6, 6, 0) });
@@ -84,8 +87,28 @@ sealed class MainForm : Form
 
     static void Open(string target) { try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); } catch (Exception e) { MessageBox.Show(e.Message); } }
 
+    void MergeLogs()
+    {
+        using var d = new OpenFileDialog
+        {
+            Title = "Pick the logs of one campaign to merge (Ctrl+click for several)",
+            Filter = "IC logs (*.txt)|*.txt", Multiselect = true, InitialDirectory = tracker.OutDir,
+        };
+        if (d.ShowDialog(this) != DialogResult.OK) return;
+        if (d.FileNames.Length < 2) { MessageBox.Show(this, "Pick at least two logs.", "Merge logs"); return; }
+        try
+        {
+            Cursor = Cursors.WaitCursor;
+            var r = Merge.Run(d.FileNames, tracker.OutDir);
+            Cursor = Cursors.Default;
+            MessageBox.Show(this, "Merged " + d.FileNames.Length + " logs into\n" + r + "\n\nWhere logs overlap, the most recently written one is kept. The originals are unchanged.", "Merge logs");
+        }
+        catch (Exception e) { Cursor = Cursors.Default; MessageBox.Show(this, e.Message, "Merge logs"); }
+    }
+
     void OpenCharts()
     {
+        if (server?.Url != null) { Open(server.Url); return; }
         foreach (var p in new[] { Path.Combine(baseDir, "bar_charts.html"), Path.Combine(baseDir, "..", "bar_charts.html") })
             if (File.Exists(p)) { Open(Path.GetFullPath(p)); return; }
         MessageBox.Show("bar_charts.html was not found next to the tracker.");
@@ -118,6 +141,7 @@ sealed class MainForm : Form
         if (tracker.GameVersion.Length > 0) parts.Add("game " + tracker.GameVersion);
         if (tracker.DaysLogged > 0) parts.Add(tracker.DaysLogged + (tracker.DaysLogged == 1 ? " day" : " days") + " logged");
         if (tracker.Reloads > 0) parts.Add(tracker.Reloads + (tracker.Reloads == 1 ? " reload" : " reloads"));
+        if (tracker.AnalyzerNote.Length > 0) parts.Add(tracker.AnalyzerNote);
         info.Text = string.Join("   ·   ", parts);
         saveInfo.Text = tracker.SaveNote.Length > 0 ? tracker.SaveNote : "Factory, manpower and division stats come from the next autosave";
         file.Text = tracker.LogFile != null ? "Log: " + tracker.LogFile + "\n(click to show in Explorer)" : "Logs go to " + tracker.OutDir;
