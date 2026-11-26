@@ -2,7 +2,7 @@
 
 Each DataCollection DLL exports four 8-byte variables. They hold addresses (RVAs) inside `hoi4.exe`, and a new game build moves them. If they are stale the game crashes on the first day tick. To make a DLL for a new version, copy the previous DLL, change these four values and name the file `DataCollection_<version>.dll`.
 
-| Export | What it points at | 1.19.4 / 1.19.5 | 1.20.0.0 |
+| Export | What it points at | 1.19.4 / 1.19.5 | 1.20.0.0 / 1.20.1.0 |
 |---|---|---|---|
 | GetLongString_offset | function that formats the date ("%d:00, %d %s, %d") | 0x57a230 | 0x57b3f0 |
 | CGStateDate_offset | global CGameState pointer | 0x33dd6b0 | 0x33e3b30 |
@@ -19,6 +19,8 @@ The values sit in the DLL's .data section. File offsets in the current DLLs: 0xE
 4. CGameStateDailyUpdate: find the string `gamestate.daily`, take the function that references it.
 
 Struct offsets the DLL reads (state +0x310 countries, country +8 id and +0xf68 production container, line +0x88 -> +0x408 flags, speed at line +0x30) are unchanged in 1.20.0.0.
+
+1.20.1.0 (26 Nov 2026) has all four addresses at the same RVAs as 1.20.0.0 (found again with the recipe below), and the struct offsets still occur throughout its code, so `DataCollection_1.20.1.0.dll` is an identical copy of the 1.20.0.0 DLL under the new version name.
 
 ## Status
 

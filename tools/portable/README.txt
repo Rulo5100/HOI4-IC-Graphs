@@ -6,7 +6,7 @@ WHAT IS IN HERE
   HOI4_IC_Tracker.exe      The collector. Reads the running game from outside, nothing is injected.
                            Needs the .NET 10 Desktop Runtime (Windows offers the download the first time if it is missing).
   HOI4_Analyzer.exe        The older collector (HOI4 IC Analyzer v3.1.0 by zVSciy, third party). Manual in docs\.
-  DataCollection\          DLLs for the older collector (1.19.4 fixed, 1.19.5, 1.20.0.0).
+  DataCollection\          DLLs for the older collector (1.19.4 fixed, 1.19.5, 1.20.0.0, 1.20.1.0).
   convert_saves.bat        Turns a folder of saves (for example monthly autosaves) into a log. Needs Node.js.
   converter\               The scripts convert_saves.bat uses.
   logs\                    Example log. Logs from the tracker and converted logs land here too.

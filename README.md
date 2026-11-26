@@ -15,8 +15,8 @@ The older collector, HOI4_Analyzer.exe with the DataCollection DLLs, still works
 NEW GAME VERSION?
 HOI4_IC_Tracker.exe needs nothing new: it finds the game data by scanning. The rest of this section is about the older analyzer.
 The analyzer only starts with a DLL made for the exact game version, and it ships DLLs up to 1.19.4.
-Newer versions are in the DataCollection folder next to HOI4_Analyzer.exe (1.19.5 and 1.20.0.0). The analyzer lists every DLL in that folder, so there is nothing to add; with "auto select version" on it picks the one matching the game.
-Each game build moves the addresses the DLL hooks, so a DLL only works for the exact version in its file name. DataCollection_1.19.4.dll is the fixed 1.19.4 build (the older one crashed on the first day tick on 1.19.4.2). DataCollection_1.20.0.0.dll is the 1.19.5 DLL with the four addresses (GetLongString, CGStateDate, CountryDataBase, CGameStateDailyUpdate) changed to the 1.20.0.0 ones; see docs/dll_offsets.md.
+Newer versions are in the DataCollection folder next to HOI4_Analyzer.exe (1.19.5, 1.20.0.0 and 1.20.1.0). The analyzer lists every DLL in that folder, so there is nothing to add; with "auto select version" on it picks the one matching the game.
+Each game build moves the addresses the DLL hooks, so a DLL only works for the exact version in its file name. DataCollection_1.19.4.dll is the fixed 1.19.4 build (the older one crashed on the first day tick on 1.19.4.2). DataCollection_1.20.0.0.dll is the 1.19.5 DLL with the four addresses (GetLongString, CGStateDate, CountryDataBase, CGameStateDailyUpdate) changed to the 1.20.0.0 ones; see docs/dll_offsets.md. 1.20.1.0 kept all four addresses, so DataCollection_1.20.1.0.dll is the same file under the new version name.
 
 ABOUT THE ANALYZER
 HOI4_Analyzer.exe is HOI4 IC Analyzer v3.1.0 by zVSciy, included unmodified. It is third-party, proprietary software (the source is private) from https://github.com/zVSciy/Hoi4GraphToolReleases/releases/tag/v3.1.0
