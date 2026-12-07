@@ -2,3 +2,4 @@ dist/
 collector/bin/
 collector/obj/
 collector/publish/
+collector/publish-standalone/

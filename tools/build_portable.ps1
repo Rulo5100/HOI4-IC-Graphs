@@ -1,13 +1,16 @@
 # Builds dist\HOI4-IC-Graphs-portable.zip: a lean copy that works without git, LFS or Python.
-#   pwsh tools\build_portable.ps1 [-OutDir dist] [-NoExample]
+#   pwsh tools\build_portable.ps1 [-OutDir dist] [-NoExample] [-Standalone]
+# -Standalone builds the tracker with .NET included (needs the .NET 10 SDK here), so the person receiving the zip
+# does not have to install the .NET Desktop Runtime. The zip is larger and gets "-standalone" in its name.
 param(
     [string]$OutDir = "dist",
-    [switch]$NoExample
+    [switch]$NoExample,
+    [switch]$Standalone
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 if (-not [IO.Path]::IsPathRooted($OutDir)) { $OutDir = Join-Path $root $OutDir }
-$name = "HOI4-IC-Graphs-portable"
+$name = "HOI4-IC-Graphs-portable" + $(if ($Standalone) { "-standalone" } else { "" })
 $stage = Join-Path $OutDir $name
 $zip = Join-Path $OutDir "$name.zip"
 
@@ -50,6 +53,17 @@ foreach ($src in $files.Keys) {
     $to = Join-Path $stage $files[$src]
     New-Item -ItemType Directory -Force (Split-Path -Parent $to) | Out-Null
     Copy-Item $from $to
+}
+if ($Standalone) {
+    # replace the small tracker (needs the .NET runtime) with one that carries .NET inside it
+    $pub = Join-Path $root "collector\publish-standalone"
+    dotnet publish (Join-Path $root "collector\HOI4Tracker.csproj") -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true `
+        -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o $pub | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "standalone tracker build failed" }
+    Copy-Item (Join-Path $pub "HOI4_IC_Tracker.exe") (Join-Path $stage "HOI4_IC_Tracker.exe") -Force
+    $rd0 = Join-Path $stage "README.txt"
+    $t = [IO.File]::ReadAllText($rd0) -replace "(?m)^\s+Needs the \.NET 10 Desktop Runtime.*\r?\n", "                           This copy has .NET built in, nothing to install.`n"
+    [IO.File]::WriteAllText($rd0, $t)
 }
 # the bat needs CRLF to run reliably in cmd
 $bat = Join-Path $stage "convert_saves.bat"
