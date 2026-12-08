@@ -193,7 +193,11 @@ function parseProgress(text, byId){
     if(st.production!==-1 && tag){
       if(ns.indexOf("produced=")===0){ const m=/^produced=([\d\.]+)/.exec(ns); if(m) block[cur]=(block[cur]||0)+parseFloat(m[1]); }
       else if(ns.indexOf("progress=")===0){ const m=/^progress=([\d\.]+)/.exec(ns); if(m) block[cur]=(block[cur]||0)+parseFloat(m[1]); }
-      else if(ns.indexOf("equipment_variant_index=")===0){ const m=/id=(\d+)/.exec(ns); if(m) eqAt[cur]=m[1]; }
+      else if(ns.indexOf("equipment_variant_index=")===0){
+        // text saves keep the id on this line; a converted binary save puts it on the next one
+        let m=/id=(\d+)/.exec(ns); if(!m && li+1<lines.length) m=/^\s*id\s*=\s*(\d+)/.exec(lines[li+1]);
+        if(m) eqAt[cur]=m[1];
+      }
       if(nd<cur){
         if(block[cur]!==undefined){
           prog[tag]+=block[cur];

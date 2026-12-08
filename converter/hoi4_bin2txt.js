@@ -6,6 +6,7 @@ const EQUAL=0x0001,OPEN=0x0003,CLOSE=0x0004,
       U32=0x0014,UNQUOTED=0x0017,F64=0x0167,RGB=0x0243,
       U64=0x029C,I64=0x0317;
 
+const F64_SCALE=32768;
 const MONTH_DAYS=[31,28,31,30,31,30,31,31,30,31,30,31];
 
 function decodeDate(val){
@@ -20,8 +21,8 @@ function decodeDate(val){
   return yr+"."+(m+1)+"."+d+"."+(hour+1);
 }
 
-function formatF32(raw){
-  let v=raw/1000;
+function formatFixed(raw,scale){
+  let v=raw/scale;
   if(v===Math.floor(v)) return v.toFixed(1);
   let s=v.toFixed(6);
   while(s.endsWith('0'))s=s.slice(0,-1);
@@ -29,9 +30,31 @@ function formatF32(raw){
   return s;
 }
 
+// Newer HOI4 builds (seen in 1.19.2 and 1.20.1 saves) store fixed-point values (token 0x000D) in 8 bytes, in units
+// of 1/100000. Older builds use 4 bytes in thousandths. A wide value read as 4 bytes is followed by its upper half,
+// 0x0000 or 0xFFFF, which is never a token, so the first values in the file tell the two formats apart.
+function hasWideFixed(view,len){
+  let pos=7,seen=0,wide=0;
+  while(pos+2<=len&&seen<400){
+    const t=view.getUint16(pos,true);pos+=2;
+    if(t===QUOTED||t===UNQUOTED){if(pos+2>len)break;pos+=2+view.getUint16(pos,true);}
+    else if(t===I32||t===U32)pos+=4;
+    else if(t===BOOL)pos+=1;
+    else if(t===F64||t===U64||t===I64)pos+=8;
+    else if(t===F32){
+      if(pos+6>len)break;
+      const next=view.getUint16(pos+4,true);
+      seen++;if(next===0||next===0xFFFF)wide++;
+      pos+=4;
+    }
+  }
+  return wide*2>seen;
+}
+
 function meltHoi4(buf,tokenDict){
   const view=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
   const len=buf.byteLength;
+  const wideFixed=hasWideFixed(view,len);
   let pos=7;
   const parts=["HOI4txt\n"];
   let indent=0;
@@ -84,7 +107,14 @@ function meltHoi4(buf,tokenDict){
       else writeVal(String(v));
       continue;
     }
-    if(token===F32){writeVal(formatF32(i32v()));continue;}
+    if(token===F32){
+      if(wideFixed){
+        let lo=view.getUint32(pos,true);let hi=view.getInt32(pos+4,true);pos+=8;
+        writeVal(formatFixed(hi*4294967296+lo,100000));
+      }
+      else writeVal(formatFixed(i32v(),1000));
+      continue;
+    }
     if(token===BOOL){let v=buf[pos];pos++;writeVal(v?"yes":"no");continue;}
     if(token===QUOTED){
       let s=strVal();
@@ -101,7 +131,7 @@ function meltHoi4(buf,tokenDict){
     }
     if(token===F64){
       let lo=view.getUint32(pos,true);let hi=view.getInt32(pos+4,true);pos+=8;
-      writeVal(formatF32((hi*4294967296+lo)/100));
+      writeVal(formatFixed(hi*4294967296+lo,F64_SCALE));
       continue;
     }
     if(token===U64){
@@ -121,6 +151,8 @@ function meltHoi4(buf,tokenDict){
       continue;
     }
 
+    // token 0 is an empty value (the game's own text saves write "role=" with nothing after it)
+    if(token===0&&afterEq){writeVal('""');continue;}
     let name=tokenDict[String(token)]||("0x"+token.toString(16));
     if(peek()===EQUAL) writeKey(name);
     else writeVal(name);
