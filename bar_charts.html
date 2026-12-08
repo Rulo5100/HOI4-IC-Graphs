@@ -269,6 +269,52 @@
     .ic-tools{margin-left:0}
   }
 
+  /* ---------- calculator layout: wide page, compact save bar, one control row, three columns ---------- */
+  main:has(#view-iccalc.active){max-width:1840px}
+  .ic-pagehead{margin-bottom:10px;align-items:center}
+  .ic-pagehead .viewsub{max-width:none}
+  .ic-setup{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:12px 14px}
+  .ic-slot{flex-direction:row;align-items:center;gap:10px;padding:8px 12px}
+  .ic-slot button{align-self:center;flex:none}
+  .ic-slotlabel{flex:none}
+  .ic-fname{flex:1;min-width:0}
+  .ic-run{flex-direction:row;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
+  .ic-field{flex-direction:row;align-items:center;gap:8px}
+  .ic-field select{width:auto;min-width:150px}
+  .ic-run button.big{padding:8px 20px;white-space:nowrap}
+  .ic-toolbar{position:sticky;top:62px;z-index:5;margin:14px 0;padding:10px 14px;gap:10px 22px;
+    background:rgba(26,29,36,.96);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:12px}
+  .ic-grid3{display:grid;gap:16px;align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:"rank detail" "rank table"}
+  .ic-grid3 .ic-rank{grid-area:rank;position:sticky;top:var(--ic-top,150px);max-height:calc(100vh - var(--ic-top,150px) - 16px);overflow:auto}
+  .ic-grid3 .ic-detail{grid-area:detail}
+  .ic-grid3 .ic-tablecard{grid-area:table;min-width:0}
+  .ic-grid3 .ic-tablecard:empty,.ic-grid3 #icTableBox:empty{display:none}
+  .ic-rankstat{text-align:right;line-height:1.25}
+  .ic-rankstat b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+  .ic-rankstat span{font-size:11px;color:var(--muted)}
+  .ic-tblhead h4 em{font-style:normal;color:var(--muted);font-weight:500;margin-left:6px}
+  .ic-grid3 .ic-legend{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+  .ic-switches{display:flex;gap:16px}
+  /* ranking rows: position number on the left, value in its own column on the right */
+  #icChart,#icResChart{counter-reset:icrank}
+  #icChart .brow,#icResChart .brow{counter-increment:icrank}
+  #icChart .brow::before,#icResChart .brow::before{content:counter(icrank);flex:none;width:16px;text-align:right;font-size:11px;
+    color:var(--muted);font-variant-numeric:tabular-nums}
+  #icChart .brow .track,#icResChart .brow .track{margin-right:112px}
+  #icChart .brow .val,#icResChart .brow .val{left:auto;right:-112px;width:104px;text-align:right;color:var(--fg);text-shadow:none;white-space:nowrap}
+  @media (min-width:1500px){
+    .ic-grid3{grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.2fr);grid-template-areas:"rank detail table"}
+    .ic-grid3 .ic-tablewrap{max-height:max(430px,calc(100vh - var(--ic-top,150px) - 110px))}
+  }
+  @media (max-width:960px){
+    .ic-setup{grid-template-columns:1fr}
+    .ic-run{justify-content:space-between}
+    .ic-toolbar{position:static}
+    .ic-grid3{grid-template-columns:minmax(0,1fr);grid-template-areas:"rank" "detail" "table"}
+    .ic-grid3 .ic-rank{position:static;max-height:none}
+  }
+
   /* ---------- theme (layered over the rules above) ---------- */
   :root{
     --bg:#121419; --panel:#1a1d24; --panel2:#232831; --line:#2e333d;
@@ -564,10 +610,10 @@
         <span id="saveName" class="ic-fname">No file chosen</span>
       </div>
       <div class="ic-slot" id="icSlotB">
-        <span class="ic-slotlabel">Save B (optional, to compare)</span>
+        <span class="ic-slotlabel">Save B</span>
         <button id="loadSave2">Add second save…</button>
         <input id="saveFile2" type="file" accept=".hoi4,.txt" style="display:none">
-        <span id="saveName2" class="ic-fname">No file chosen</span>
+        <span id="saveName2" class="ic-fname">No file chosen (optional, to compare two dates)</span>
       </div>
       <div class="ic-run">
         <div class="ic-field">
@@ -589,11 +635,11 @@
     </section>
 
     <div class="ic-results">
-      <div class="ic-modebar">
-        <div class="seg" id="icModeSeg"><button type="button" data-mode="nations" class="on">Nations</button><button type="button" data-mode="res">Resistance</button></div>
-      </div>
       <div id="icNationsView">
       <div id="icControls" class="ic-toolbar" style="display:none">
+        <div class="ic-tg" id="icModeWrap"><span class="ic-tl">View</span>
+          <div class="seg" id="icModeSeg"><button type="button" data-mode="nations" class="on">Nations</button><button type="button" data-mode="res">Resistance</button></div>
+        </div>
         <div class="ic-tg"><span class="ic-tl">Group by</span>
           <select id="icGroup" class="seg-src">
             <option value="country" data-short="Countries">Countries</option>
@@ -617,11 +663,11 @@
             <option value="delta" data-short="Δ Change">Δ Change (B − A)</option>
           </select>
         </div>
-        <div class="ic-tg"><span class="ic-tl">Navy</span>
-          <label class="switch"><input type="checkbox" id="icNaval" checked><span class="tr"></span>Include ships</label>
-        </div>
-        <div class="ic-tg"><span class="ic-tl">Air</span>
-          <label class="switch"><input type="checkbox" id="icAir" checked><span class="tr"></span>Include air</label>
+        <div class="ic-tg"><span class="ic-tl">Include</span>
+          <div class="ic-switches">
+            <label class="switch" title="Count ships and ships under construction"><input type="checkbox" id="icNaval" checked><span class="tr"></span>Ships</label>
+            <label class="switch" title="Count aircraft"><input type="checkbox" id="icAir" checked><span class="tr"></span>Air</label>
+          </div>
         </div>
         <div class="ic-tg"><span class="ic-tl">Top</span>
           <select id="icTop">
@@ -638,9 +684,9 @@
         </div>
       </div>
 
-      <div class="ic-grid">
+      <div class="ic-grid3">
         <section class="card ic-rank">
-          <div class="ic-cardhead"><div><h3 id="icRankTitle">Ranking</h3><div class="ic-sub" id="icRankSub"></div></div></div>
+          <div class="ic-cardhead"><div><h3 id="icRankTitle">Ranking</h3><div class="ic-sub" id="icRankSub"></div></div><div class="ic-rankstat" id="icRankStat"></div></div>
           <div id="icChart" class="svgwrap"></div>
           <div class="ic-hint" id="icRankHint">Click a bar to open that nation's breakdown.</div>
         </section>
@@ -651,11 +697,12 @@
           </div>
           <div id="icReceipt"></div>
         </section>
+        <section class="card ic-tablecard"><div id="icTableBox"></div></section>
       </div>
       </div>
 
       <div id="icResView" style="display:none">
-        <div class="ic-toolbar">
+        <div class="ic-toolbar" id="resControls">
           <div class="ic-tg"><span class="ic-tl">Group by</span>
             <select id="resGroup" class="seg-src">
               <option value="occ" data-short="Occupier">Occupier (who loses the equipment)</option>
@@ -3416,9 +3463,10 @@ function meltHoi4(buf,tokenDict){
 
     if(token===I32){
       let v=i32v();
+      if(peek()===EQUAL){writeKey(String(v));continue;}   // numeric key, such as a state or province id
       let ds=decodeDate(v);
       let yr=parseInt(ds);
-      if(yr>=1&&yr<=9999) writeVal(ds);
+      if(yr>=1&&yr<=9999) writeVal('"'+ds+'"');   // quoted, as in the game's own text saves
       else writeVal(String(v));
       continue;
     }
@@ -3437,7 +3485,7 @@ function meltHoi4(buf,tokenDict){
       else writeVal('"'+s+'"');
       continue;
     }
-    if(token===U32){writeVal(String(u32v()));continue;}
+    if(token===U32){let v=String(u32v());if(peek()===EQUAL)writeKey(v);else writeVal(v);continue;}
     if(token===UNQUOTED){
       let s=strVal();
       if(peek()===EQUAL) writeKey(s);
@@ -4601,7 +4649,7 @@ function icBindLoader(btnId, inputId, nameId, setter){
             setter(txt);
             $(nameId).textContent=f.name+'  ('+(txt.length/1048576).toFixed(1)+' MB, converted from binary)';
             if(ICSAVE){ $('calcIC').disabled=false; $('loadSave2').style.display=''; }
-            $('calcStatus').textContent='Ready — click Calculate IC.';
+            $('calcStatus').textContent='Ready. Click Calculate IC.';
           }catch(err){
             console.error(err);
             setter(null); $(nameId).textContent='⚠ conversion failed';
@@ -4614,7 +4662,7 @@ function icBindLoader(btnId, inputId, nameId, setter){
       setter(txt);
       $(nameId).textContent=f.name+'  ('+(txt.length/1048576).toFixed(1)+' MB)';
       if(ICSAVE){ $('calcIC').disabled=false; $('loadSave2').style.display=''; }
-      $('calcStatus').textContent='Ready — click Calculate IC.';
+      $('calcStatus').textContent='Ready. Click Calculate IC.';
     };
     r.readAsArrayBuffer(f);
   };
@@ -4652,12 +4700,12 @@ function icCompute(saveText, onProgress){    // resolve with result via Web Work
 function icAfterCompute(){
   if(ICRESULT2){
     $('icSaveWrap').style.display='';
-    $('icSaveA').textContent='Save A — '+fmtSaveDate(ICRESULT.date);
-    $('icSaveB').textContent='Save B — '+fmtSaveDate(ICRESULT2.date);
+    $('icSaveA').textContent='Save A ('+fmtSaveDate(ICRESULT.date)+')';
+    $('icSaveB').textContent='Save B ('+fmtSaveDate(ICRESULT2.date)+')';
   } else $('icSaveWrap').style.display='none';
   $('icControls').style.display='flex';
   icPopulate();
-  $('calcStatus').textContent='Done — A: '+ICRESULT.tags.length+(ICRESULT2?' / B: '+ICRESULT2.tags.length:'')+' nations'
+  $('calcStatus').textContent='Done. '+(ICRESULT2?'A: ':'')+ICRESULT.tags.length+(ICRESULT2?' / B: '+ICRESULT2.tags.length:'')+' nations'
     +(ICRESULT.date?'  ('+fmtSaveDate(ICRESULT.date)+(ICRESULT2&&ICRESULT2.date?' → '+fmtSaveDate(ICRESULT2.date):'')+')':'');
   renderICCalc();
   $('calcIC').disabled=false; $('calcStatus').classList.remove('busy');
@@ -4824,29 +4872,31 @@ function renderICCalc(){
   const root=$('view-iccalc'), chart=$('icChart'), receipt=$('icReceipt');
   if(!ICRESULT){
     root.classList.remove('has-results');
-    chart.className=''; chart.innerHTML=''; receipt.innerHTML=''; ICARR=null; return;
+    chart.className=''; chart.innerHTML=''; receipt.innerHTML=''; $('icTableBox').innerHTML=''; ICARR=null; return;
   }
   root.classList.add('has-results');
   icSegRefresh();
+  $(ICMODE==='res'?'resControls':'icControls').prepend($('icModeWrap'));   // the view switch sits in whichever control row is shown
   $('icNationsView').style.display=ICMODE==='nations'?'':'none';
   $('icResView').style.display=ICMODE==='res'?'':'none';
   document.querySelectorAll('#icModeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===ICMODE));
-  if(ICMODE==='res'){ renderResistance(); return; }
+  if(ICMODE==='res'){ renderResistance(); icStickyTop(); return; }
   $('icTop').value=$('topN').value;
   const measure=$('icMeasure').value, n=+$('topN').value, view=icView(), delta=!!view.delta;
   const incNaval=$('icNaval').checked, incAir=$('icAir').checked;
   const NU=d=>icNums(d,incNaval,incAir);
   const excl=(incNaval?'':' · ships excluded')+(incAir?'':' · air excluded');
-  let arr, unit=' IC';
+  let arr, unit=' IC', full;
   if(measure==='efficiency' && !delta){
     unit='×';
-    arr=view.names.map(nm=>{ const d=view.byName[nm]; return {e:{name:nm,color:icColorFor(nm)}, v:NU(d).losses>0?NU(d).kills/NU(d).losses:0}; })
-      .filter(o=>o.v>0).sort((a,b)=>b.v-a.v).slice(0,n);
+    full=view.names.map(nm=>{ const d=view.byName[nm]; return {e:{name:nm,color:icColorFor(nm)}, v:NU(d).losses>0?NU(d).kills/NU(d).losses:0}; })
+      .filter(o=>o.v>0).sort((a,b)=>b.v-a.v);
   }else{
     const m = (measure==='efficiency') ? 'arsenal' : measure;   // efficiency has no delta; fall back to arsenal
-    arr=view.names.map(nm=>{ const d=view.byName[nm]; return {e:{name:nm,color:icColorFor(nm)}, v:NU(d)[({arsenal:'total',attrition:'attr',garrison:'garr'})[m]||m]}; })
-      .filter(o=> delta ? o.v!==0 : o.v>0).sort((a,b)=> b.v-a.v).slice(0,n);
+    full=view.names.map(nm=>{ const d=view.byName[nm]; return {e:{name:nm,color:icColorFor(nm)}, v:NU(d)[({arsenal:'total',attrition:'attr',garrison:'garr'})[m]||m]}; })
+      .filter(o=> delta ? o.v!==0 : o.v>0).sort((a,b)=> b.v-a.v);
   }
+  arr=full.slice(0,n);
   ICARR=arr;
 
   // ranking card
@@ -4857,6 +4907,12 @@ function renderICCalc(){
     +' · '+(delta?fmtSaveDate(ICRESULT.date)+' → '+fmtSaveDate(ICRESULT2.date)
         : fmtSaveDate((($('icSave').value==='B'&&ICRESULT2)?ICRESULT2:ICRESULT).date))
     +excl;
+  // total over every nation, not only the bars shown
+  if(unit===' IC' && !delta && full.length){
+    const sum=full.reduce((s,o)=>s+o.v,0), part=arr.reduce((s,o)=>s+o.v,0), what=grp==='faction'?'factions':'nations';
+    $('icRankStat').innerHTML='<b>'+icCompact(sum)+' IC</b><span>'+full.length+' '+what
+      +(arr.length<full.length&&sum>0?', top '+arr.length+' hold '+Math.round(part/sum*100)+'%':'')+'</span>';
+  }else $('icRankStat').innerHTML='';
   drawRanking(chart, arr, unit);
   if(!arr.length && measure!=='arsenal' && ((measure==='attrition'||measure==='garrison')?icNoLogs(measure==='garrison'?'garr':'attr'):icNoCombat())) chart.innerHTML='<p class="ic-note" style="margin:0">This save holds no history for this measure, so there is nothing to rank.</p>';
   chart.dataset.mode=grp;
@@ -4874,7 +4930,7 @@ function renderICCalc(){
     $('icRankHint').style.display='';
   }else $('icRankHint').style.display='none';
 
-  if(!d){ receipt.innerHTML=''; $('icDetailTitle').innerHTML=''; return; }
+  if(!d){ receipt.innerHTML=''; $('icTableBox').innerHTML=''; $('icDetailTitle').innerHTML=''; icStickyTop(); return; }
 
   // detail header
   $('icDetailTitle').innerHTML='<span class="sw" style="background:'+icColorFor(name)+'"></span><div><b>'+esc(name)+'</b>'
@@ -4945,19 +5001,26 @@ function renderICCalc(){
   }
   ICTABLE={nation:name, measure, title:head, cols, rows, delta, air:incAir, ships:incNaval,
     date:fmtSaveDate((delta?ICRESULT2:(($('icSave').value==='B'&&ICRESULT2)?ICRESULT2:ICRESULT)).date)};
-  const LIM=15, shown=ICSHOWALL?rows:rows.slice(0,LIM);
+  const LIM=25, shown=ICSHOWALL?rows:rows.slice(0,LIM);
   const maxIc=shown.reduce((m,r)=>Math.max(m,Math.abs(r.ic)),0)||1;
-  h+='<div class="ic-tblhead"><h4>'+head+'</h4><span>'+(rows.length>LIM&&!ICSHOWALL?'top '+LIM+' of '+rows.length:rows.length+' types')+'</span></div>';
-  h+='<div class="ic-tablewrap"><table class="ictable"><thead>'+tHead+'</thead><tbody>';
+  let t='<div class="ic-tblhead"><h4>'+head+'<em>'+esc(name)+'</em></h4><span>'+(rows.length>LIM&&!ICSHOWALL?'top '+LIM+' of '+rows.length:rows.length+' types')+'</span></div>';
+  t+='<div class="ic-tablewrap"><table class="ictable"><thead>'+tHead+'</thead><tbody>';
   shown.forEach(r=>{
-    h+='<tr><td class="eq" title="'+esc(r.name)+'">'+esc(icHumanize(r.name))+'</td>'+r.cells.join('')
+    t+='<tr><td class="eq" title="'+esc(r.name)+'">'+esc(icHumanize(r.name))+'</td>'+r.cells.join('')
       +'<td class="tot"><span class="tb'+(r.ic<0?' neg':'')+'" style="width:'+(Math.abs(r.ic)/maxIc*100).toFixed(1)+'%"></span><b>'+icSigned(r.ic,delta)+'</b></td></tr>';
   });
-  h+='</tbody></table></div>';
-  if(rows.length>LIM) h+='<button id="icMore" class="ic-more">'+(ICSHOWALL?'Show fewer':'Show all '+rows.length+' types')+'</button>';
-  receipt.innerHTML=h;
+  t+='</tbody></table></div>';
+  if(rows.length>LIM) t+='<button id="icMore" class="ic-more">'+(ICSHOWALL?'Show fewer':'Show all '+rows.length+' types')+'</button>';
+  receipt.innerHTML=h; $('icTableBox').innerHTML=t;
   const more=$('icMore'); if(more) more.onclick=()=>{ ICSHOWALL=!ICSHOWALL; renderICCalc(); };
+  icStickyTop();
 }
+// the ranking card sticks just below the control row, whose height changes when it wraps
+function icStickyTop(){
+  const tb=$(ICMODE==='res'?'resControls':'icControls'); if(!tb||!tb.offsetHeight) return;
+  $('view-iccalc').style.setProperty('--ic-top',(62+tb.offsetHeight+12)+'px');
+}
+window.addEventListener('resize',icStickyTop);
 $('icTop').onchange=()=>{ $('topN').value=$('icTop').value; render(); };
 // ---------- resistance view ----------
 let ICMODE='nations', RESF=null;     // RESF = {g:group, k:key} row filter

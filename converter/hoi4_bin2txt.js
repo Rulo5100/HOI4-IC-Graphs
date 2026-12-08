@@ -101,9 +101,10 @@ function meltHoi4(buf,tokenDict){
 
     if(token===I32){
       let v=i32v();
+      if(peek()===EQUAL){writeKey(String(v));continue;}   // numeric key, such as a state or province id
       let ds=decodeDate(v);
       let yr=parseInt(ds);
-      if(yr>=1&&yr<=9999) writeVal(ds);
+      if(yr>=1&&yr<=9999) writeVal('"'+ds+'"');   // quoted, as in the game's own text saves
       else writeVal(String(v));
       continue;
     }
@@ -122,7 +123,7 @@ function meltHoi4(buf,tokenDict){
       else writeVal('"'+s+'"');
       continue;
     }
-    if(token===U32){writeVal(String(u32v()));continue;}
+    if(token===U32){let v=String(u32v());if(peek()===EQUAL)writeKey(v);else writeVal(v);continue;}
     if(token===UNQUOTED){
       let s=strVal();
       if(peek()===EQUAL) writeKey(s);
