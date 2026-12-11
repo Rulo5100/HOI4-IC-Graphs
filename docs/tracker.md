@@ -64,10 +64,12 @@ Offsets inside the game (hex). They are the same in 1.19.x and 1.20.0.0.
 | production: lines (pointer array, count at +0x64) | +0x58 |
 | production: construction lines (pointer array, count at +0x7C) | +0x70 |
 | line: speed (int, divided by 100000) | +0x30 |
-| line: equipment (pointer), equipment: type flags at +0x408, naval if flags & 0x80004003c1 | +0x88 |
+| line: equipment (pointer), equipment: type flags at +0x408 (up to 1.20.1.0) or +0x410 (1.20.2.0), naval if flags & 0x80004003c1 | +0x88 |
 | country: stability, war support (int / 100000) | +0x10D0, +0x10D8 |
 
 The tag table global points to a vector of 32-byte strings indexed by country id.
+
+1.20.2.0 moved the equipment type flags from +0x408 to +0x410. Trackers built before that read 0 there, so every naval line was counted as MIL and NAV stayed 0 for most countries (logs from that patch until the fix). The tracker now tests both offsets on the running game and keeps the one where the values look like type flags; `--probe` prints which one it took. `EquipmentFlags = 0x410` in `tracker_layout.txt` forces one.
 
 If a game update moves one of these, put the new value in `tracker_layout.txt` next to the exe instead of rebuilding, for example:
 

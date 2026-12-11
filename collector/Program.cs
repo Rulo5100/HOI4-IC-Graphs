@@ -89,7 +89,7 @@ static class Program
         Console.WriteLine("found by " + g.HowFound + " in " + sw.ElapsedMilliseconds + " ms");
         sw.Restart();
         var s = g.Read();
-        Console.WriteLine("read " + s.Countries.Count + " countries in " + sw.ElapsedMilliseconds + " ms, date" + Game.Stamp(s.Hours));
+        Console.WriteLine("read " + s.Countries.Count + " countries in " + sw.ElapsedMilliseconds + " ms, date" + Game.Stamp(s.Hours)); Console.WriteLine("equipment flags at " + g.FlagsHow);
         Console.WriteLine("tag        MIL        NAV        CIV  " + string.Join("  ", layout.Stats.Select(x => x.Code.PadLeft(8))));
         foreach (var c in s.Countries.OrderByDescending(c => c.Mil + c.Nav + c.Civ).Take(int.TryParse(Environment.GetEnvironmentVariable("PROBE_TOP"), out var t) ? t : 15))
             Console.WriteLine(c.Tag + "  " + c.Mil.ToString("0.00").PadLeft(9) + "  " + c.Nav.ToString("0.00").PadLeft(9) + "  " + c.Civ.ToString("0.00").PadLeft(9) + "  " +

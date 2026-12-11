@@ -21,7 +21,11 @@ sealed class Layout
     public ulong GsCountries = 0x310, GsHours = 0x468;
     public ulong CountryId = 0x8, CountryProduction = 0xF68;
     public ulong ProdLines = 0x58, ProdLineCount = 0x64, ProdConstruction = 0x70, ProdConstructionCount = 0x7C;
-    public ulong LineSpeed = 0x30, LineEquipment = 0x88, EquipmentFlags = 0x408;
+    public ulong LineSpeed = 0x30, LineEquipment = 0x88;
+    // equipment type flags: 0x408 up to 1.20.1.0, 0x410 from 1.20.2.0. 0 = pick the right one from the live game
+    // (see Game.DetectFlags); a value in tracker_layout.txt is used as it is.
+    public ulong EquipmentFlags = 0;
+    public static readonly ulong[] EquipmentFlagsCandidates = { 0x408, 0x410 };
     public ulong NavalMask = 0x80004003c1;
     public double SpeedScale = 100000;
     public List<StatDef> Stats = new()
@@ -32,6 +36,7 @@ sealed class Layout
     // global variables (RVAs in hoi4.exe) already known for released builds; tried before the scan
     public List<(ulong state, ulong tags)> KnownGlobals = new()
     {
+        (0x33ee030, 0x33efc08),   // 1.20.2.0
         (0x33e3b30, 0x33e5708),   // 1.20.0.0
         (0x33dd6b0, 0x33df288),   // 1.19.4 / 1.19.5
     };
@@ -73,7 +78,8 @@ sealed class Layout
                 {
                     var f = typeof(Layout).GetField(key);
                     if (f == null) { notes.Add("tracker_layout.txt: unknown key " + key); continue; }
-                    f.SetValue(l, f.FieldType == typeof(double) ? double.Parse(val, CultureInfo.InvariantCulture) : Num(val));
+                    object v = f.FieldType == typeof(double) ? (object)double.Parse(val, CultureInfo.InvariantCulture) : (object)Num(val);
+                    f.SetValue(l, v);
                 }
             }
             catch (Exception e) { notes.Add("tracker_layout.txt: cannot read \"" + raw + "\" (" + e.Message + ")"); }
@@ -102,6 +108,8 @@ sealed class Game
     public readonly Layout L;
     public ulong StateGlobal, TagGlobal;    // absolute addresses of the two global pointers
     public string HowFound = "";
+    ulong flagsOff;                         // equipment flags offset in use (Layout.EquipmentFlags or detected)
+    public string FlagsHow = "";
 
     public Game(ProcessMemory mem, Layout layout) { Mem = mem; L = layout; }
 
@@ -222,6 +230,7 @@ sealed class Game
         if (data == 0 || n <= 0 || n > 5000 || tags == 0) return null;
         var ptrs = Mem.Bytes(data, n * 8);
         if (ptrs == null) return null;
+        if (flagsOff == 0) DetectFlags(ptrs, n);
         for (int k = 1; k < n; k++)
         {
             ulong c = BitConverter.ToUInt64(ptrs, k * 8);
@@ -260,12 +269,55 @@ sealed class Game
             if (split)
             {
                 ulong eq = Mem.Ptr(ln + L.LineEquipment);
-                bool naval = eq != 0 && (Mem.Ptr(eq + L.EquipmentFlags) & L.NavalMask) != 0;
+                bool naval = eq != 0 && (Mem.Ptr(eq + FlagsOffset) & L.NavalMask) != 0;
                 if (naval) b += speed; else a += speed;
             }
             else a += speed;
         }
     }
+
+    /// The type flags are a small bit field (one or two bits set per equipment type); the fields next to them are
+    /// pointers or counters. Score each candidate offset over the equipment of every production line in the game
+    /// and keep the one where nearly every equipment has such a value. A game update that adds a field in front
+    /// of the flags (1.20.2.0 moved them from 0x408 to 0x410) is then picked up without a new build.
+    void DetectFlags(byte[] ptrs, int n)
+    {
+        if (L.EquipmentFlags != 0) { flagsOff = L.EquipmentFlags; FlagsHow = "0x" + flagsOff.ToString("x") + " (tracker_layout.txt)"; return; }
+        var eqs = new HashSet<ulong>();
+        for (int k = 1; k < n && eqs.Count < 400; k++)
+        {
+            ulong c = BitConverter.ToUInt64(ptrs, k * 8);
+            ulong prod = c == 0 ? 0 : Mem.Ptr(c + L.CountryProduction);
+            if (prod == 0) continue;
+            int count = Mem.I32(prod + L.ProdLineCount);
+            if (count <= 0 || count > 10000) continue;
+            var lines = Mem.Bytes(Mem.Ptr(prod + L.ProdLines), count * 8);
+            if (lines == null) continue;
+            for (int i = 0; i < count; i++)
+            {
+                ulong ln = BitConverter.ToUInt64(lines, i * 8);
+                ulong eq = ln == 0 ? 0 : Mem.Ptr(ln + L.LineEquipment);
+                if (eq != 0) eqs.Add(eq);
+            }
+        }
+        ulong best = Layout.EquipmentFlagsCandidates[0];
+        int bestScore = -1;
+        foreach (var off in Layout.EquipmentFlagsCandidates)
+        {
+            int score = 0;
+            foreach (var eq in eqs)
+            {
+                ulong v = Mem.Ptr(eq + off);
+                if (v != 0 && v < 0x10000000000UL && System.Numerics.BitOperations.PopCount(v) <= 2) score++;
+            }
+            if (score > bestScore) { best = off; bestScore = score; }
+        }
+        // with too few lines to judge (a game just loaded), use the best guess but look again next read
+        if (eqs.Count >= 20) flagsOff = best; else lastGuess = best;
+        FlagsHow = "0x" + best.ToString("x") + " (" + Math.Max(bestScore, 0) + " of " + eqs.Count + " equipment fit)";
+    }
+    ulong lastGuess;
+    ulong FlagsOffset => flagsOff != 0 ? flagsOff : lastGuess != 0 ? lastGuess : Layout.EquipmentFlagsCandidates[0];
 
     double ReadStat(ulong c, StatDef d)
     {
