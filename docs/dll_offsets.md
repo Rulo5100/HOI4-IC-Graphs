@@ -18,11 +18,11 @@ The values sit in the DLL's .data section. File offsets in the current DLLs: 0xE
 3. CountryDataBase: the game's id lookup (it returns `[CGameState + 0x358] + id * 32`) falls back to a global G when there is no game state. The fallback calls a small helper that returns `[vec] + id * 32` after a bounds check against `[vec + 0xc]`, with vec being the value stored at G. That G is the DLL's variable.
 4. CGameStateDailyUpdate: find the string `gamestate.daily`, take the function that references it.
 
-Struct offsets the DLL reads (state +0x310 countries, country +8 id and +0xf68 production container, line +0x88 -> +0x408 flags, speed at line +0x30) are unchanged in 1.20.0.0.
+Struct offsets the DLL reads (state +0x310 countries, country +8 id and +0xf68 production container, line +0x88 -> +0x408 flags, speed at line +0x30) are unchanged in 1.20.0.0. The flags moved to +0x410 in 1.20.2.0.
 
 1.20.1.0 (26 Nov 2026) has all four addresses at the same RVAs as 1.20.0.0 (found again with the recipe below), and the struct offsets still occur throughout its code, so `DataCollection_1.20.1.0.dll` is an identical copy of the 1.20.0.0 DLL under the new version name.
 
-1.20.2.0 (10 Dec 2026) moved all four addresses. They were found with the recipe below, and the two globals were checked against the running game: the tracker's own scan, which reads the live process, found the same CGameState and tag table addresses. The struct offsets still occur throughout the code, and the tracker's logs from 1.20.2.0 have normal IC values, so they are unchanged. `DataCollection_1.20.2.0.dll` is the 1.20.1.0 DLL with the four values changed. The two function addresses were found by their strings only and the DLL has not been run in a game yet.
+1.20.2.0 (10 Dec 2026) moved all four addresses. They were found with the recipe below, and the two globals were checked against the running game: the tracker's own scan, which reads the live process, found the same CGameState and tag table addresses. The equipment type flags also moved, from +0x408 to +0x410, so every naval line was counted as military. The DLL reads them in one place (`add rax, 0x408` right before the naval bit mask, file offset 0x155d), and `DataCollection_1.20.2.0.dll` has that changed to 0x410 as well as the four values. The other struct offsets (state +0x310 and +0x468, country +0x8 and +0xf68, line +0x88) were not checked in a running game. The two function addresses were found by their strings only, and the DLL has not been run in a game yet.
 
 ## Status
 
