@@ -2,12 +2,12 @@
 
 Each DataCollection DLL exports four 8-byte variables. They hold addresses (RVAs) inside `hoi4.exe`, and a new game build moves them. If they are stale the game crashes on the first day tick. To make a DLL for a new version, copy the previous DLL, change these four values and name the file `DataCollection_<version>.dll`.
 
-| Export | What it points at | 1.19.4 / 1.19.5 | 1.20.0.0 / 1.20.1.0 |
-|---|---|---|---|
-| GetLongString_offset | function that formats the date ("%d:00, %d %s, %d") | 0x57a230 | 0x57b3f0 |
-| CGStateDate_offset | global CGameState pointer | 0x33dd6b0 | 0x33e3b30 |
-| CountryDataBase_offset | global pointer to the country tag vector (32-byte entries) | 0x33df288 | 0x33e5708 |
-| CGameStateDailyUpdate_offset | function that logs "gamestate.daily" (the hook target) | 0x1eae60 | 0x1eafe0 |
+| Export | What it points at | 1.19.4 / 1.19.5 | 1.20.0.0 / 1.20.1.0 | 1.20.2.0 |
+|---|---|---|---|---|
+| GetLongString_offset | function that formats the date ("%d:00, %d %s, %d") | 0x57a230 | 0x57b3f0 | 0x57b8d0 |
+| CGStateDate_offset | global CGameState pointer | 0x33dd6b0 | 0x33e3b30 | 0x33ee030 |
+| CountryDataBase_offset | global pointer to the country tag vector (32-byte entries) | 0x33df288 | 0x33e5708 | 0x33efc08 |
+| CGameStateDailyUpdate_offset | function that logs "gamestate.daily" (the hook target) | 0x1eae60 | 0x1eafe0 | 0x1eb200 |
 
 The values sit in the DLL's .data section. File offsets in the current DLLs: 0xE1810, 0xE1818, 0xE1820, 0xE1828 (in the order of the table). Resolve them from the export table rather than trusting these numbers.
 
@@ -21,6 +21,8 @@ The values sit in the DLL's .data section. File offsets in the current DLLs: 0xE
 Struct offsets the DLL reads (state +0x310 countries, country +8 id and +0xf68 production container, line +0x88 -> +0x408 flags, speed at line +0x30) are unchanged in 1.20.0.0.
 
 1.20.1.0 (26 Nov 2026) has all four addresses at the same RVAs as 1.20.0.0 (found again with the recipe below), and the struct offsets still occur throughout its code, so `DataCollection_1.20.1.0.dll` is an identical copy of the 1.20.0.0 DLL under the new version name.
+
+1.20.2.0 (10 Dec 2026) moved all four addresses. They were found with the recipe below, and the two globals were checked against the running game: the tracker's own scan, which reads the live process, found the same CGameState and tag table addresses. The struct offsets still occur throughout the code, and the tracker's logs from 1.20.2.0 have normal IC values, so they are unchanged. `DataCollection_1.20.2.0.dll` is the 1.20.1.0 DLL with the four values changed. The two function addresses were found by their strings only and the DLL has not been run in a game yet.
 
 ## Status
 
