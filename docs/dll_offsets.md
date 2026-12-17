@@ -2,7 +2,7 @@
 
 Each DataCollection DLL exports four 8-byte variables. They hold addresses (RVAs) inside `hoi4.exe`, and a new game build moves them. If they are stale the game crashes on the first day tick. To make a DLL for a new version, copy the previous DLL, change these four values and name the file `DataCollection_<version>.dll`.
 
-| Export | What it points at | 1.19.4 / 1.19.5 | 1.20.0.0 / 1.20.1.0 | 1.20.2.0 |
+| Export | What it points at | 1.19.4 / 1.19.5 | 1.20.0.0 / 1.20.1.0 | 1.20.2.0 / 1.20.2.1 |
 |---|---|---|---|---|
 | GetLongString_offset | function that formats the date ("%d:00, %d %s, %d") | 0x57a230 | 0x57b3f0 | 0x57b8d0 |
 | CGStateDate_offset | global CGameState pointer | 0x33dd6b0 | 0x33e3b30 | 0x33ee030 |
@@ -23,6 +23,8 @@ Struct offsets the DLL reads (state +0x310 countries, country +8 id and +0xf68 p
 1.20.1.0 (26 Nov 2026) has all four addresses at the same RVAs as 1.20.0.0 (found again with the recipe below), and the struct offsets still occur throughout its code, so `DataCollection_1.20.1.0.dll` is an identical copy of the 1.20.0.0 DLL under the new version name.
 
 1.20.2.0 (10 Dec 2026) moved all four addresses. They were found with the recipe below, and the two globals were checked against the running game: the tracker's own scan, which reads the live process, found the same CGameState and tag table addresses. The equipment type flags also moved, from +0x408 to +0x410, so every naval line was counted as military. The DLL reads them in one place (`add rax, 0x408` right before the naval bit mask, file offset 0x155d), and `DataCollection_1.20.2.0.dll` has that changed to 0x410 as well as the four values. The other struct offsets (state +0x310 and +0x468, country +0x8 and +0xf68, line +0x88) were not checked in a running game. The two function addresses were found by their strings only, and the DLL has not been run in a game yet.
+
+1.20.2.1 (16 Dec 2026) has all four addresses at the same RVAs as 1.20.2.0 (found again with the recipe below; `hoi4.exe` is the same size, and the struct offset patterns that can be counted in the code are the same), so `DataCollection_1.20.2.1.dll` is an identical copy of the 1.20.2.0 DLL under the new version name. It has not been run in a game.
 
 ## Status
 

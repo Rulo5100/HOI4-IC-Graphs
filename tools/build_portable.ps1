@@ -27,6 +27,7 @@ $files = [ordered]@{
     "DataCollection\DataCollection_1.20.0.0.dll"       = "DataCollection\DataCollection_1.20.0.0.dll"
     "DataCollection\DataCollection_1.20.1.0.dll"       = "DataCollection\DataCollection_1.20.1.0.dll"
     "DataCollection\DataCollection_1.20.2.0.dll"       = "DataCollection\DataCollection_1.20.2.0.dll"
+    "DataCollection\DataCollection_1.20.2.1.dll"       = "DataCollection\DataCollection_1.20.2.1.dll"
     "docs\dll_offsets.md"                              = "docs\dll_offsets.md"
     "converter\saves_to_log.js"                        = "converter\saves_to_log.js"
     "converter\hoi4_bin2txt.js"                        = "converter\hoi4_bin2txt.js"
