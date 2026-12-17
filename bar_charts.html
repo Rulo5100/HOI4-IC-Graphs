@@ -1,7 +1,9 @@
 <!DOCTYPE html>
+<!-- HOI4 IC Graphs. Made by Rulo. Based on HOI4-IC-Graphs (BSD 3-Clause, see LICENSE.txt). -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="author" content="Rulo">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HOI4 IC Graphs</title>
 <style>
@@ -350,6 +352,9 @@
   .view.active{animation:fadein .2s ease-out}
   @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
   .viewtitle{font-size:19px;font-weight:650;margin:4px 0 6px;letter-spacing:.2px}
+  .credit{text-align:center;color:var(--muted);font-size:12px;padding:6px 22px 22px}
+  .credit a{color:var(--muted);text-decoration:underline}
+  .credit b{color:var(--fg);font-weight:600}
   .viewsub{color:var(--muted)}
   #timelineChart{background:linear-gradient(180deg,#191c23,#16181e);border:1px solid var(--line);border-radius:14px;padding:14px 12px 10px;
     box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -378,7 +383,7 @@
 </head>
 <body>
 <header>
-  <h1><span class="mark"></span>HOI4 IC Graphs <small>industry and country stats</small></h1>
+  <h1><span class="mark"></span>HOI4 IC Graphs <small>industry and country stats · made by Rulo</small></h1>
   <button id="loadBtn" class="primary">📂 Load file 1…</button>
   <input id="file" type="file" accept=".txt" style="display:none">
   <button id="liveBtn" title="Pick the log the tracker is writing; the charts redraw as new days come in (Chrome or Edge)">● Live</button>
@@ -762,6 +767,8 @@
     <div id="cmpChart" class="blist"></div>
   </div>
 </main>
+
+<footer class="credit">Made by <b>Rulo</b> · based on <a href="https://github.com/otti086-Org/HOI4-IC-Graphs" target="_blank" rel="noopener">HOI4-IC-Graphs</a> (BSD 3-Clause)</footer>
 
 <!--IC_CORE_START-->
 <script>window.BFFU_COSTS={
@@ -2498,6 +2505,7 @@
 }
 };</script>
 <script>
+// Made by Rulo.
 /* BFFU IC calculator core — ports the Horstorical ic_calc.pyw algorithm to JS,
    using BFFU's extracted cost database (bffu_costs.json).
 
@@ -2928,6 +2936,7 @@ root.icIsAir=isAirName; root.icIsShip=isShipName;
 
 </script>
 <script type="text/plain" id="icCoreSrc">
+// Made by Rulo.
 /* BFFU IC calculator core — ports the Horstorical ic_calc.pyw algorithm to JS,
    using BFFU's extracted cost database (bffu_costs.json).
 

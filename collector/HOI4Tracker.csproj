@@ -11,6 +11,9 @@
     <RootNamespace>HOI4Tracker</RootNamespace>
     <Version>1.0.0</Version>
     <Product>HOI4 IC Tracker</Product>
+    <Authors>Rulo</Authors>
+    <Company>Rulo</Company>
+    <Copyright>Made by Rulo</Copyright>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <InvariantGlobalization>true</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

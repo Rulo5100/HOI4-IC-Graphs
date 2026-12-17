@@ -1,4 +1,5 @@
 HOI4 IC GRAPHS (portable)
+Made by Rulo. Based on HOI4-IC-Graphs (BSD 3-Clause, see LICENSE.txt).
 No git or Python needed. Unzip anywhere and use.
 
 WHAT IS IN HERE

@@ -1,3 +1,4 @@
+// HOI4 IC Tracker. Made by Rulo.
 using System.Diagnostics;
 using System.Drawing.Drawing2D;
 
@@ -69,7 +70,8 @@ sealed class MainForm : Form
         file.Cursor = Cursors.Hand;
         file.Click += (o, e) => { if (tracker.LogFile != null) Process.Start("explorer.exe", "/select,\"" + tracker.LogFile + "\""); };
 
-        Controls.Add(bars); Controls.Add(sel); Controls.Add(buttons); Controls.Add(head); Controls.Add(file);
+        var credit = new Label { Text = "Made by Rulo", Dock = DockStyle.Bottom, Height = 22, ForeColor = Muted, Padding = new Padding(16, 2, 16, 4), BackColor = Panel, TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.5f) };
+        Controls.Add(bars); Controls.Add(sel); Controls.Add(buttons); Controls.Add(head); Controls.Add(file); Controls.Add(credit);
 
         timer = new System.Windows.Forms.Timer { Interval = 250 };
         timer.Tick += (o, e) => Refresh2();

@@ -1,6 +1,7 @@
 BSD 3-Clause License
 
 Copyright (c) 2020, Jacob Lusk
+Copyright (c) 2026, Rulo (HOI4 IC Tracker, IC Calculator, converter and chart page changes)
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without

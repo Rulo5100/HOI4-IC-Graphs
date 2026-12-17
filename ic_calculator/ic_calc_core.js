@@ -1,3 +1,4 @@
+// Made by Rulo.
 /* BFFU IC calculator core — ports the Horstorical ic_calc.pyw algorithm to JS,
    using BFFU's extracted cost database (bffu_costs.json).
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Made by Rulo.
 /*
  * saves_to_log.js - turn a set of HOI4 saves (for example the monthly autosaves) into an IC log
  * in the same format the data-collection DLL writes (output_YYYY-MM-DD_HH-MM-SS.txt), so the

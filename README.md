@@ -1,3 +1,5 @@
+Made by Rulo. Based on HOI4-IC-Graphs (https://github.com/otti086-Org/HOI4-IC-Graphs, BSD 3-Clause, see LICENSE.txt).
+
 NOTE: This repository uses Git LFS. Downloading the .zip file from GitHub will not work, you need to clone the git.
 
 NO GIT? Use HOI4-IC-Graphs-portable.zip (about 19 MB) instead. It has everything below and needs no git or install. Unzip it and read README.txt inside.
